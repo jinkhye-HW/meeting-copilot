@@ -3,8 +3,8 @@
 A Windows app that sits on top of any meeting (Teams, WeLink, Zoom, or a meeting room).
 
 **During the meeting**
-- A subtitle bar at the bottom of the screen, hidden from screen share.
-- Live captions of everyone talking, with Chinese â‡„ English translation.
+- One caption line at the bottom of the screen, hidden from screen share. Clicks pass through it.
+- Shows only your language: Chinese speech appears in English for an English reader (and the other way), streaming as people talk.
 - *(next)* Your backup when you blank out: when someone asks a question, a short suggested answer from your prep docs and past meetings.
 
 **After the meeting**
@@ -18,9 +18,9 @@ A Windows app that sits on top of any meeting (Teams, WeLink, Zoom, or a meeting
 ## How it fits together
 
 ```
-Windows app (thin)  â”€â”€SSH tunnelâ”€â”€â–º  server/ (FastAPI on the Linux server, 127.0.0.1:8620)
-  overlay: mic + call audio            /live     â†’ MOSS live (captions) + DeepSeek Flash (translation)
-  library: transcripts, speakers       /diarize  â†’ MOSS transcribe-diarize-pro (who said what)
+Windows app (thin)  --SSH tunnel-->  server/ (FastAPI on the Linux server, 127.0.0.1:8620)
+  caption pill: mic + call audio       /live     -> MOSS live (captions) + DeepSeek Flash (streaming translation)
+  library: transcripts, speakers       /diarize  -> MOSS transcribe-diarize-pro (who said what)
                                        (next) Studio workflow (notes), RAGFlow + bge-m3 (library), DeepSeek (answers)
 ```
 
@@ -33,7 +33,7 @@ All API keys stay on the server. The app only holds a shared `APP_TOKEN`.
 python3 -m venv .venv && .venv/bin/pip install fastapi uvicorn websockets requests python-multipart
 # .env: MOSS_API_KEY, MODELARTS_BASE_URL, MODELARTS_API_KEY, APP_TOKEN
 ./run.sh                                  # starts uvicorn on 127.0.0.1:8620
-.venv/bin/python test_live.py <audio> 30  # self-check: streams a file, expects captions + translations
+.venv/bin/python test_live.py <audio> 30  # self-check: streams a file, expects captions + streamed translations
 ```
 
 **Windows app**
@@ -50,6 +50,5 @@ Meetings are saved in `%APPDATA%\meeting-copilot\meetings\<date-time>\`.
 - MOSS live has no "who said what"; that comes from the diarize pass after the meeting.
 - MOSS live is free until 14 Dec 2026, then about 300 credits per hour. Diarize is 24 credits per hour.
 - Diarize takes files up to 60 minutes; longer meetings need splitting (not done yet).
-- If you use speakers instead of headphones, your mic also hears the call, so "them" can show up twice.
+- If you use speakers instead of headphones, your mic also hears the call, so lines can show up twice.
 - Audio is processed by MOSS's cloud in China.
-
