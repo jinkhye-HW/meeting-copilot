@@ -2,7 +2,7 @@
 // record both mixed to WebM, then hand the recording to the backend for the speaker split.
 const $ = id => document.getElementById(id)
 const on = { me: true, them: true }
-let cfg, show = 'en', rec = null, captions = [], latest = {}, fadeTimer
+let cfg, show = 'en', rec = null, captions = [], latest = {}, fadeTimer, suggTimer, overSugg = false
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
@@ -35,6 +35,11 @@ function onEvent(who, { action, data = {} }) {
     if (data.turn) latest[who] = +data.turn
     if (action === 'translation') { const c = entry(); if (c) c.tr = data.text }
     caption(esc(data.text))
+  } else if (action === 'suggestion') {
+    $('suggQ').textContent = data.q; $('suggA').textContent = data.a
+    $('suggS').textContent = data.sources?.length ? 'From ' + data.sources.map(s => s.kind === 'meeting' && s.t != null ? `${s.title} · ${mmss(s.t)}` : s.title).join(', ') : ''
+    $('sugg').hidden = false; $('sugg').style.animation = 'none'; $('sugg').offsetHeight; $('sugg').style.animation = '' // replay the entrance
+    clearTimeout(suggTimer); suggTimer = setTimeout(() => { if (!overSugg) $('sugg').hidden = true }, 30000)
   } else if (action === 'error') console.warn('live error', who, data)
 }
 
@@ -55,7 +60,8 @@ async function liveStream(who, stream) {
 }
 
 async function start() {
-  captions = []; latest = {}
+  captions = []; latest = {}; $('sugg').hidden = true
+  cfg = await window.mc.config(); show = cfg.settings.show; Object.assign(on, { me: cfg.settings.me, them: cfg.settings.them })
   const streams = []
   try {
     if (on.me) streams.push(['me', await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })])
@@ -65,7 +71,7 @@ async function start() {
       if (d.getAudioTracks().length) streams.push(['them', new MediaStream(d.getAudioTracks())])
     }
   } catch (e) { streams.forEach(([, s]) => s.getTracks().forEach(t => t.stop())); return status(`Could not open audio: ${esc(e.message)}`) }
-  if (!streams.length) return status('Choose what to listen to in ⋯')
+  if (!streams.length) return status('Turn on a microphone or computer sound in Settings')
 
   rec = { t0: Date.now(), streams, chunks: [], live: [] }
   const mix = new AudioContext(), dest = mix.createMediaStreamDestination() // one mixed recording for the speaker split
@@ -80,6 +86,7 @@ async function start() {
   caption(`<span class="u">${show === 'zh' ? '正在聆听…' : 'Listening…'}</span>`)
   const tick = () => $('timer').textContent = mmss((Date.now() - rec.t0) / 1000)
   tick(); rec.timer = setInterval(tick, 500)
+  window.mc.recState({ t0: rec.t0 })
 }
 
 async function stop() {
@@ -89,13 +96,15 @@ async function stop() {
   await new Promise(res => { r.recorder.onstop = res; r.recorder.stop() })
   r.live.forEach(s => { s.ws.close(); s.ctx.close() }); r.mix.close()
   r.streams.forEach(([, s]) => s.getTracks().forEach(t => t.stop()))
-  rec = null
+  rec = null; $('sugg').hidden = true
+  window.mc.recState(null)
   const audio = await new Blob(r.chunks, { type: 'audio/webm' }).arrayBuffer()
   const id = await window.mc.saveMeeting({ audio, captions })
   status('<span class="spinner"></span>Saved · working out who said what…')
   const meta = await window.mc.diarize(id)
-  if (meta.status === 'ready') status('Transcript ready', ['Open', () => window.mc.openHome(id)])
-  else status('Speaker split failed · recording saved', ['Library', () => window.mc.openHome(id)])
+  if (meta.status === 'ready') status('Transcript ready', ['Open', () => { window.mc.openHome(id); window.mc.win('min') }])
+  else status('Speaker split failed · recording saved', ['Open', () => { window.mc.openHome(id); window.mc.win('min') }])
+  setTimeout(() => { if (!rec && !over) window.mc.win('min') }, 12000) // the pill's job is done; the meeting is in the app
 }
 
 let busy = false
@@ -106,18 +115,12 @@ const menu = $('menu')
 let over = false
 const interactive = () => window.mc.mouse(over || !menu.hidden)
 for (const el of [$('pill'), menu]) { el.onmouseenter = () => { over = true; interactive() }; el.onmouseleave = () => { over = false; interactive() } }
+$('sugg').onmouseenter = () => { over = overSugg = true; interactive() }
+$('sugg').onmouseleave = () => { over = overSugg = false; interactive() }
+$('suggX').onclick = () => { $('sugg').hidden = true; over = overSugg = false; interactive() }
 const setMenu = v => { menu.hidden = !v; document.body.classList.toggle('menu', v); interactive() }
 $('more').onclick = e => { e.stopPropagation(); setMenu(menu.hidden) }
 document.addEventListener('click', e => { if (!menu.contains(e.target)) setMenu(false) })
-menu.querySelectorAll('[data-show]').forEach(b => b.onclick = () => {
-  if (rec) return // the live connections were opened for the current language
-  show = b.dataset.show
-  menu.querySelectorAll('[data-show] .chk').forEach(c => c.textContent = c.parentElement === b ? '✓' : '')
-})
-menu.querySelectorAll('[data-src]').forEach(b => b.onclick = () => {
-  if (rec) return
-  on[b.dataset.src] = !on[b.dataset.src]; b.querySelector('.chk').textContent = on[b.dataset.src] ? '✓' : ''
-})
 $('opacity').oninput = e => window.mc.opacity(e.target.value)
 // text size, remembered between runs
 const setSize = px => { document.body.style.setProperty('--fs', px + 'px'); localStorage.size = px

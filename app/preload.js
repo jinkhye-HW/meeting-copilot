@@ -1,19 +1,13 @@
-const { contextBridge, ipcRenderer } = require('electron')
+const { contextBridge, ipcRenderer, webUtils } = require('electron')
 
+const inv = ch => (...a) => ipcRenderer.invoke(ch, ...a), snd = ch => (...a) => ipcRenderer.send(ch, ...a)
 contextBridge.exposeInMainWorld('mc', {
-  config: () => ipcRenderer.invoke('config'),
-  opacity: v => ipcRenderer.send('opacity', v),
-  win: cmd => ipcRenderer.send('win', cmd),
-  openHome: id => ipcRenderer.send('open-home', id),
-  mouse: inside => ipcRenderer.send('mouse', inside),
-  drag: (phase, dx, dy) => ipcRenderer.send('drag', phase, dx, dy),
-  saveMeeting: m => ipcRenderer.invoke('save-meeting', m),
-  diarize: id => ipcRenderer.invoke('diarize', id),
-  meetings: () => ipcRenderer.invoke('meetings'),
-  meeting: id => ipcRenderer.invoke('meeting', id),
-  saveNames: (id, names) => ipcRenderer.invoke('save-names', id, names),
-  rename: (id, title) => ipcRenderer.invoke('rename', id, title),
-  keyterms: terms => ipcRenderer.invoke('keyterms', terms),
-  showFolder: id => ipcRenderer.send('show-folder', id),
+  config: inv('config'), settings: inv('settings'),
+  opacity: snd('opacity'), win: snd('win'), openHome: snd('open-home'), startStop: snd('start-stop'),
+  recState: snd('rec-state'), mouse: snd('mouse'), drag: snd('drag'),
+  saveMeeting: inv('save-meeting'), diarize: inv('diarize'), meetings: inv('meetings'), meeting: inv('meeting'),
+  saveNames: inv('save-names'), rename: inv('rename'), keyterms: inv('keyterms'), showFolder: snd('show-folder'),
+  ask: inv('ask'), docs: inv('docs'), deleteDoc: inv('delete-doc'), addDocs: inv('add-docs'),
+  filePath: f => webUtils.getPathForFile(f), // for drag-and-drop uploads
   on: (ch, fn) => ipcRenderer.on(ch, (_e, ...a) => fn(...a)),
 })

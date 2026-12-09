@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src ws: wss: http: https:; img-src 'self' file: data:; style-src 'self' file: 'unsafe-inline'">
-<title>Meeting Copilot</title>
+<title>Meeting Copilot · Captions</title>
 <link rel="stylesheet" href="style.css">
 <style>
   /* The window is a transparent strip; only the caption pill is drawn, and clicks pass through everywhere else. */
@@ -46,23 +46,31 @@
   .mi input { flex: 1; accent-color: #fff }
   .sep { height: .5px; background: rgba(255, 255, 255, .14); margin: 5px 6px }
   .mi.title { color: var(--ink3); font-size: 11px; height: 24px; cursor: default } .mi.title:hover { background: none }
+  /* suggestion card: sits above the pill, same material */
+  #sugg { width: min(560px, 100%); margin-bottom: 10px; padding: 12px 14px 12px 16px; border-radius: 16px;
+    background: linear-gradient(180deg, rgba(58, 58, 64, .86), rgba(22, 22, 26, .90)); border: .5px solid rgba(255, 255, 255, .18);
+    box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .22), 0 8px 28px rgba(0, 0, 0, .28); animation: in .25s ease both }
+  @keyframes in { from { opacity: 0; transform: translateY(6px) } }
+  #sugg .sh { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; color: rgba(255, 255, 255, .55); margin: -4px -6px 2px 0 }
+  #sugg .sq { font-size: 12.5px; color: rgba(255, 255, 255, .55); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  #sugg .sa { font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, .96); user-select: text }
+  #sugg .ss { margin-top: 6px; font-size: 11.5px; color: rgba(255, 255, 255, .45) }
 </style>
 </head>
 <body class="idle">
+<div id="sugg" hidden>
+  <div class="sh"><span>Suggested answer</span><button class="ibtn" id="suggX" title="Dismiss"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
+  <div class="sq" id="suggQ"></div>
+  <div class="sa" id="suggA"></div>
+  <div class="ss" id="suggS"></div>
+</div>
 <div id="menu" hidden>
-  <div class="mi title">SHOW CAPTIONS IN</div>
-  <button class="mi" data-show="en"><span class="chk">✓</span>English</button>
-  <button class="mi" data-show="zh"><span class="chk"></span>中文</button>
-  <div class="sep"></div>
-  <div class="mi title">LISTEN TO</div>
-  <button class="mi" data-src="me"><span class="chk">✓</span>Microphone (room)</button>
-  <button class="mi" data-src="them"><span class="chk">✓</span>Computer sound (call)</button>
-  <div class="sep"></div>
   <div class="mi title">TEXT SIZE</div>
   <div class="sizes"><button data-size="15" style="font-size:12px">A</button><button data-size="18" style="font-size:15px">A</button><button data-size="23" style="font-size:19px">A</button></div>
   <label class="mi">Opacity <input type="range" id="opacity" min="0.3" max="1" step="0.05" value="1"></label>
   <div class="sep"></div>
-  <button class="mi" id="lib">Meeting library</button>
+  <button class="mi" id="lib">Open Meeting Copilot</button>
   <button class="mi" id="hide">Hide captions <span class="key">Ctrl + Shift + H</span></button>
   <button class="mi" id="quit">Quit</button>
 </div>
