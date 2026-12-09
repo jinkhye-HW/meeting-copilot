@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src ws: wss: http: https:; img-src 'self' file: data:; style-src 'self' file: 'unsafe-inline'">
+<title>Meeting Copilot</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  html { background: transparent }
+  body { background: rgba(16, 16, 18, .86); border-radius: 14px; border: 1px solid rgba(255, 255, 255, .09);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06) }
+  /* controls: one row; the timer always shows while recording, the rest on hover */
+  .top { position: absolute; inset: 0 0 auto 0; height: 38px; display: flex; align-items: center; gap: 2px; padding: 0 8px; z-index: 2 }
+  .top > :not(#rec) { opacity: 0; transition: opacity .15s }
+  body:hover .top > *, body.idle .top > *, body.menu .top > * { opacity: 1 }
+  #rec { display: inline-flex; align-items: center; gap: 8px; padding: 0 10px 0 8px; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums }
+  #lang { font-weight: 600; letter-spacing: .02em }
+  .grow { flex: 1; height: 100% }
+  /* subtitles */
+  #subs { position: absolute; inset: 38px 0 0 0; overflow-y: auto; padding: 0 28px 14px; scroll-behavior: smooth;
+    -webkit-mask-image: linear-gradient(transparent, #000 28px) }
+  .cue { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 5px 0; opacity: .42; transition: opacity .25s }
+  .cue:nth-last-child(-n+2) { opacity: 1 }
+  .cue .who { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); padding-top: 5px; text-align: right }
+  .cue.them .who { color: rgba(170, 200, 255, .8) }
+  .cue .src { font-size: 18px; line-height: 1.45; font-weight: 500; user-select: text; text-shadow: 0 1px 2px rgba(0, 0, 0, .35) }
+  .cue .src .u { color: var(--ink2) }
+  .cue .tr { font-size: 14px; color: var(--ink2); margin-top: 1px; user-select: text }
+  .cue .tr:empty { display: none }
+  .hint { height: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink2); font-size: 14px }
+  /* menu */
+  #menu { position: absolute; top: 40px; right: 8px; width: 230px; padding: 6px; border-radius: 10px; z-index: 3;
+    background: rgba(28, 28, 30, .92); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(0, 0, 0, .4) }
+  .mi { display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left }
+  .mi:hover { background: var(--hover) } .mi kbd { margin-left: auto } .mi .chk { width: 14px; color: var(--ink) }
+  .mi input { flex: 1; accent-color: #fff }
+  .sep { height: 1px; background: var(--line); margin: 5px 4px }
+</style>
+</head>
+<body class="idle">
+<div class="top drag">
+  <button class="ibtn" id="rec" title="Start / stop (Ctrl+Shift+R)"><span class="dot"></span><span id="recText">Start</span></button>
+  <div class="grow"></div>
+  <button class="ibtn" id="lang" title="Spoken language → translation">中 → EN</button>
+  <button class="ibtn" id="more" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+</div>
+<main id="subs"><div class="hint" id="hint">Press <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>R</kbd> to start live captions</div></main>
+<div id="menu" hidden>
+  <button class="mi" data-src="me"><span class="chk">✓</span>My microphone</button>
+  <button class="mi" data-src="them"><span class="chk">✓</span>Call audio (others)</button>
+  <div class="sep"></div>
+  <label class="mi">Opacity <input type="range" id="opacity" min="0.3" max="1" step="0.05" value="1"></label>
+  <button class="mi" id="ghost">Click-through <kbd>Ctrl⇧X</kbd></button>
+  <button class="mi" id="hide">Hide <kbd>Ctrl⇧H</kbd></button>
+  <div class="sep"></div>
+  <button class="mi" id="lib">Meeting library</button>
+  <button class="mi" id="quit">Quit</button>
+</div>
+<script src="overlay.js"></script>
+</body>
+</html>

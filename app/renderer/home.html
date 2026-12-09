@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; media-src file: blob:; style-src 'self' file: 'unsafe-inline'">
+<title>Meeting Copilot · Library</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { display: grid; grid-template-columns: 260px 1fr; grid-template-rows: 44px 1fr }
+  .titlebar { grid-column: 1 / 3; display: flex; align-items: center; padding: 0 6px 0 16px; gap: 2px; font-weight: 600 }
+  .titlebar .grow { flex: 1 }
+  aside { display: flex; flex-direction: column; min-height: 0; padding: 4px 10px 12px; border-right: 1px solid var(--line) }
+  .label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); padding: 8px 8px 6px }
+  #list { flex: 1; overflow-y: auto }
+  .item { padding: 8px 10px; border-radius: 8px; cursor: pointer; margin-bottom: 2px }
+  .item:hover { background: var(--hover) } .item.on { background: var(--press) }
+  .item b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .item small { color: var(--ink3); display: flex; gap: 6px; align-items: center }
+  .item small .warn { color: #ffb4ab } .item small .wait { color: var(--ink2) }
+  main { min-height: 0; display: flex; flex-direction: column; padding: 8px 28px 20px }
+  #title { font-size: 20px; font-weight: 600; outline: none; border-radius: 6px; padding: 2px 6px; margin-left: -6px; user-select: text }
+  #title:hover { background: var(--hover) } #title:focus { background: var(--press) }
+  .sub { color: var(--ink2); margin: 2px 0 14px }
+  audio { width: 100%; height: 36px; margin-bottom: 14px; border-radius: 8px }
+  .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 240px; gap: 28px }
+  #tx { overflow-y: auto; padding-right: 10px; user-select: text }
+  .turn { display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 7px 0 }
+  .who { font-weight: 600; font-size: 12.5px; color: var(--c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: 2px }
+  .who span { display: block; color: var(--ink3); font-weight: 400; font-variant-numeric: tabular-nums }
+  .turn p { margin: 0; font-size: 14.5px; line-height: 1.75 }
+  .seg { cursor: pointer; border-radius: 3px } .seg:hover { background: var(--hover) } .seg.now { background: rgba(255, 255, 255, .2) }
+  .people .person { margin-bottom: 14px }
+  .person .row { display: flex; align-items: center; gap: 8px }
+  .person .dot { background: var(--c) }
+  .person .field { flex: 1; min-width: 0 }
+  .bar { height: 3px; border-radius: 3px; background: var(--line); margin: 7px 0 3px 16px } .bar b { display: block; height: 100%; border-radius: 3px; background: var(--c); opacity: .8 }
+  .person small { margin-left: 16px; color: var(--ink3) }
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--ink2) }
+  .center b { color: var(--ink); font-size: 15px; font-weight: 600 }
+  .modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .4); z-index: 5 }
+  .modal > div { width: 380px; padding: 18px; border-radius: 12px; background: rgba(32, 32, 34, .96); border: 1px solid var(--line) }
+  .modal textarea { width: 100%; height: 200px; resize: none; margin: 12px 0; user-select: text }
+</style>
+</head>
+<body>
+<header class="titlebar drag">Meeting library<div class="grow"></div>
+  <button class="ibtn" id="min" title="Minimise"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button class="ibtn" id="max" title="Maximise"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+  <button class="ibtn" id="close" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</header>
+<aside>
+  <div class="label">Meetings</div>
+  <div id="list"></div>
+  <button class="btn" id="terms">Names &amp; jargon…</button>
+</aside>
+<main id="view"></main>
+<div class="modal" id="modal" hidden><div>
+  <b>Names &amp; jargon</b>
+  <div class="muted" style="margin-top:4px">One per line. Up to 20, 30 characters each. Helps the speaker split spell people, products and project codes right.</div>
+  <textarea class="field" id="termsBox" placeholder="王元华&#10;OJK&#10;openJiuwen"></textarea>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="termsCancel">Cancel</button><button class="btn solid" id="termsSave">Save</button></div>
+</div></div>
+<script src="home.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+/* Shared look: dark smoked glass, monochrome; colour only where it carries meaning (recording, speakers). */
+:root {
+  --ink: rgba(255, 255, 255, .96); --ink2: rgba(255, 255, 255, .64); --ink3: rgba(255, 255, 255, .40);
+  --line: rgba(255, 255, 255, .10); --hover: rgba(255, 255, 255, .08); --press: rgba(255, 255, 255, .14);
+  --tint: #161618; --rec: #ff5f57; color-scheme: dark;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { margin: 0; height: 100%; overflow: hidden }
+body { font: 13px/1.5 "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif; color: var(--ink);
+  background: var(--tint); -webkit-font-smoothing: antialiased; user-select: none }
+button { font: inherit; color: inherit }
+.drag { -webkit-app-region: drag } .drag button, .drag input, .drag [contenteditable], .nodrag { -webkit-app-region: no-drag }
+.ibtn { display: inline-grid; place-items: center; height: 28px; min-width: 28px; padding: 0 8px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--ink2); cursor: pointer; transition: background .12s, color .12s }
+.ibtn:hover { background: var(--hover); color: var(--ink) } .ibtn:active { background: var(--press) }
+.ibtn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+.btn { height: 30px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--hover); color: var(--ink); cursor: pointer; font-weight: 500 }
+.btn:hover { background: var(--press) } .btn.solid { background: #fff; color: #111; border-color: #fff } .btn.solid:hover { background: #e8e8e8 }
+.field { background: rgba(255, 255, 255, .06); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; font: inherit; outline: none }
+.field:focus { border-color: rgba(255, 255, 255, .35) }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink3); flex: none }
+.rec .dot { background: var(--rec); animation: pulse 1.6s ease-in-out infinite } @keyframes pulse { 50% { opacity: .35 } }
+.spinner { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: spin .8s linear infinite; flex: none }
+@keyframes spin { to { transform: rotate(360deg) } }
+kbd { font: 11px "Segoe UI", sans-serif; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--ink2) }
+.muted { color: var(--ink2) } .faint { color: var(--ink3) }
+::-webkit-scrollbar { width: 6px } ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); border-radius: 6px }
