@@ -1,5 +1,5 @@
 // Meeting Copilot - thin Windows client. Keys and models live on the server; this app captures audio and shows results.
-const { app, BrowserWindow, ipcMain, globalShortcut, session, desktopCapturer, shell, screen } = require('electron')
+const { app, BrowserWindow, ipcMain, globalShortcut, session, desktopCapturer, shell, screen, Tray, Menu } = require('electron')
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process')
 
 try { process.loadEnvFile(path.join(__dirname, '.env')) } catch { /* settings come from the environment instead */ }
@@ -8,26 +8,22 @@ const TOKEN = process.env.APP_TOKEN || ''
 const MEETINGS = path.join(app.getPath('userData'), 'meetings')
 fs.mkdirSync(MEETINGS, { recursive: true })
 
-let overlay, home, tunnel, clickThrough = false
+let overlay, home, tunnel, tray
+const toggleOverlay = () => overlay.isVisible() ? overlay.hide() : overlay.showInactive()
 
 function win(opts) {
   return new BrowserWindow({ frame: false, show: false, webPreferences: { preload: path.join(__dirname, 'preload.js') }, ...opts })
 }
 
-function toggleClickThrough() {
-  clickThrough = !clickThrough
-  overlay.setIgnoreMouseEvents(clickThrough, { forward: true })
-  overlay.webContents.send('click-through', clickThrough)
-}
-
 function createOverlay() {
-  // subtitle bar: bottom centre of the main screen, above the taskbar
-  const wa = screen.getPrimaryDisplay().workArea, width = Math.min(980, Math.round(wa.width * 0.62)), height = 176
+  // caption strip at the bottom centre of the main screen; only the pill is drawn, the rest is transparent
   // transparent, not acrylic: Windows turns acrylic flat grey whenever the window is unfocused, which an overlay always is
-  // shortcut: transparent windows can't be edge-resized on Windows; size is fixed from the screen width
-  overlay = win({ width, height, x: wa.x + Math.round((wa.width - width) / 2), y: wa.y + wa.height - height - 28,
-    transparent: true, backgroundColor: '#00000000', alwaysOnTop: true, skipTaskbar: true, resizable: false, hasShadow: false })
+  const wa = screen.getPrimaryDisplay().workArea, width = Math.min(1000, Math.round(wa.width * 0.64)), height = 440 // room for the menu
+  const saved = readJson(path.join(app.getPath('userData'), 'overlay.json'), null) // where the user last dragged it
+  overlay = win({ width, height, x: saved?.x ?? wa.x + Math.round((wa.width - width) / 2), y: saved?.y ?? wa.y + wa.height - height - 12,
+    transparent: true, backgroundColor: '#00000000', alwaysOnTop: true, skipTaskbar: true, resizable: false, hasShadow: false, focusable: true })
   overlay.setAlwaysOnTop(true, 'screen-saver')
+  overlay.setIgnoreMouseEvents(true, { forward: true }) // clicks reach the apps underneath; the renderer re-enables over the pill
   overlay.setContentProtection(process.env.SHOW_IN_CAPTURE !== '1') // hidden from screen share (Win10 2004+)
   overlay.loadFile('renderer/overlay.html')
   overlay.once('ready-to-show', () => overlay.show())
@@ -50,9 +46,18 @@ app.whenReady().then(() => {
   session.defaultSession.setDisplayMediaRequestHandler((_req, cb) =>
     desktopCapturer.getSources({ types: ['screen'] }).then(s => cb({ video: s[0], audio: 'loopback' })))
   createOverlay()
-  globalShortcut.register('Control+Shift+H', () => overlay.isVisible() ? overlay.hide() : overlay.show())
+  // tray icon: the way back after hiding the captions
+  tray = new Tray(path.join(__dirname, 'assets', 'tray.png'))
+  tray.setToolTip('Meeting Copilot')
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Show / hide captions   Ctrl+Shift+H', click: toggleOverlay },
+    { label: 'Start / stop   Ctrl+Shift+R', click: () => overlay.webContents.send('toggle-record') },
+    { label: 'Reset caption position', click: () => { fs.rmSync(path.join(app.getPath('userData'), 'overlay.json'), { force: true }); overlay.destroy(); createOverlay() } },
+    { label: 'Meeting library', click: () => openHome() },
+    { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]))
+  tray.on('click', toggleOverlay)
+  globalShortcut.register('Control+Shift+H', toggleOverlay)
   globalShortcut.register('Control+Shift+R', () => overlay.webContents.send('toggle-record'))
-  globalShortcut.register('Control+Shift+X', toggleClickThrough)
 })
 app.on('will-quit', () => { globalShortcut.unregisterAll(); tunnel?.kill() })
 app.on('window-all-closed', () => app.quit())
@@ -66,7 +71,14 @@ ipcMain.on('win', (e, cmd) => {
   else if (cmd === 'max') w.isMaximized() ? w.unmaximize() : w.maximize()
 })
 ipcMain.on('open-home', (_e, id) => openHome(id))
-ipcMain.on('click-through', toggleClickThrough)
+ipcMain.on('mouse', (_e, inside) => overlay.setIgnoreMouseEvents(!inside, { forward: true }))
+// drag the caption pill: the renderer sends how far the pointer moved since mousedown
+let dragFrom
+ipcMain.on('drag', (_e, phase, dx, dy) => {
+  if (phase === 'start') dragFrom = overlay.getPosition()
+  else if (phase === 'move' && dragFrom) overlay.setPosition(Math.round(dragFrom[0] + dx), Math.round(dragFrom[1] + dy))
+  else if (phase === 'end') { const [x, y] = overlay.getPosition(); fs.writeFileSync(path.join(app.getPath('userData'), 'overlay.json'), JSON.stringify({ x, y })) }
+})
 
 // --- meetings on disk: <userData>/meetings/<id>/{audio.webm, captions.json, diarized.json, names.json}
 const dir = id => { if (!/^[\w-]+$/.test(id)) throw new Error('bad id'); return path.join(MEETINGS, id) }

@@ -1,46 +1,41 @@
-// Subtitle bar: capture Me (mic) + Them (call audio), stream each to the backend's /live, show captions + translations,
+// Caption line: capture the room mic + call audio, stream each to the backend's /live, show ONE line in the reader's language,
 // record both mixed to WebM, then hand the recording to the backend for the speaker split.
 const $ = id => document.getElementById(id)
-const subs = $('subs'), on = { me: true, them: true }
-let cfg, lang = 'zh', rec = null, captions = [], lines = new Map(), pending = {}
+const on = { me: true, them: true }
+let cfg, show = 'en', rec = null, captions = [], latest = {}, fadeTimer
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+// same rule as the server's is_zh: more Han characters than Latin words = Chinese
+const isZh = t => (t.match(/[一-鿿]/g) || []).length > (t.match(/[A-Za-z]+/g) || []).length
+const readable = t => isZh(t) === (show === 'zh')
 
-// one status line in place of the subtitles (idle hint, progress, result, errors)
-function status(html, action) {
-  subs.innerHTML = `<div class="hint">${html}</div>`
-  if (action) { const b = document.createElement('button'); b.className = 'btn solid'; b.textContent = action[0]; b.onclick = action[1]; subs.firstChild.append(b) }
+function caption(html) { // show a line, fade it out after a few quiet seconds
+  $('text').className = ''; $('text').innerHTML = html; $('pill').classList.remove('quiet')
+  clearTimeout(fadeTimer); fadeTimer = setTimeout(() => rec && $('pill').classList.add('quiet'), 7000)
 }
-
-function cue(who) {
-  if (!subs.querySelector('.cue')) subs.replaceChildren()
-  const atBottom = subs.scrollTop + subs.clientHeight >= subs.scrollHeight - 30
-  const el = document.createElement('div')
-  el.className = `cue ${who}`
-  el.innerHTML = `<div class="who">${who === 'me' ? 'You' : 'Them'}</div><div><div class="src"></div><div class="tr"></div></div>`
-  subs.append(el)
-  if (atBottom) subs.scrollTop = subs.scrollHeight // follow live text unless the user scrolled up to read
-  return el
+function status(html, action) {
+  $('text').className = 'hint'; $('text').innerHTML = `<span style="display:flex;align-items:center;gap:10px">${html}</span>`
+  if (action) { const b = document.createElement('button'); b.className = 'act'; b.textContent = action[0]; b.onclick = action[1]; $('text').firstChild.append(b) }
 }
 
 function onEvent(who, { action, data = {} }) {
-  const key = `${who}:${data.turn}`, find = () => captions.find(c => c.who === who && c.turn === data.turn)
+  const entry = () => captions.find(c => c.who === who && c.turn === data.turn)
   if (action === 'input.transcript.updated') {
-    const el = pending[who] ||= cue(who), t = data.text || '', st = data.stable_text || ''
-    el.querySelector('.src').innerHTML = t.startsWith(st) ? `${esc(st)}<span class="u">${esc(t.slice(st.length))}</span>` : esc(t)
+    const t = data.text || '', st = data.stable_text || ''
+    if (t && readable(t)) caption(t.startsWith(st) ? `${esc(st)}<span class="u">${esc(t.slice(st.length))}</span>` : esc(t))
   } else if (action === 'input.transcript.done') {
-    const el = pending[who] || cue(who); pending[who] = null
-    el.querySelector('.src').textContent = data.text
-    lines.set(key, el)
     captions.push({ who, turn: data.turn, t: (Date.now() - rec.t0) / 1000, text: data.text, tr: '' })
+    if (readable(data.text)) caption(esc(data.text)) // otherwise wait for its translation
   } else if (action === 'input.transcript.revised') {
-    lines.get(key)?.querySelector('.src').replaceChildren(data.text); const c = find(); if (c) c.text = data.text
-  } else if (action === 'translation') {
-    lines.get(key)?.querySelector('.tr').replaceChildren(data.text); const c = find(); if (c) c.tr = data.text
-  } else if (action === 'error') {
-    console.warn('live error', who, data)
-  }
+    const c = entry(); if (c) c.text = data.text
+  } else if (action === 'translation' || action === 'translation.partial') {
+    // drafts (no turn) belong to the sentence being spoken; never let an older sentence replace a newer one
+    if (data.turn && +data.turn < (latest[who] || 0)) { const c = entry(); if (c && action === 'translation') c.tr = data.text; return }
+    if (data.turn) latest[who] = +data.turn
+    if (action === 'translation') { const c = entry(); if (c) c.tr = data.text }
+    caption(esc(data.text))
+  } else if (action === 'error') console.warn('live error', who, data)
 }
 
 async function liveStream(who, stream) {
@@ -48,9 +43,9 @@ async function liveStream(who, stream) {
   await ctx.audioWorklet.addModule('pcm-worklet.js')
   const node = new AudioWorkletNode(ctx, 'pcm16')
   ctx.createMediaStreamSource(stream).connect(node); node.connect(ctx.destination) // worklet writes no output, so this is silent
-  const s = { ctx, ws: null }, other = lang === 'zh' ? 'en' : 'zh'
+  const s = { ctx, ws: null }
   const connect = () => {
-    s.ws = new WebSocket(`${cfg.server.replace(/^http/, 'ws')}/live?token=${encodeURIComponent(cfg.token)}&source=${lang}&target=${other}`)
+    s.ws = new WebSocket(`${cfg.server.replace(/^http/, 'ws')}/live?token=${encodeURIComponent(cfg.token)}&source=zh&target=en&show=${show}`)
     s.ws.onmessage = e => onEvent(who, JSON.parse(e.data))
     s.ws.onclose = () => { if (rec && !rec.stopping) setTimeout(connect, 1000) } // MOSS ends sessions at 60 min; just reconnect
   }
@@ -60,7 +55,7 @@ async function liveStream(who, stream) {
 }
 
 async function start() {
-  captions = []; lines = new Map(); pending = {}
+  captions = []; latest = {}
   const streams = []
   try {
     if (on.me) streams.push(['me', await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })])
@@ -70,7 +65,7 @@ async function start() {
       if (d.getAudioTracks().length) streams.push(['them', new MediaStream(d.getAudioTracks())])
     }
   } catch (e) { streams.forEach(([, s]) => s.getTracks().forEach(t => t.stop())); return status(`Could not open audio: ${esc(e.message)}`) }
-  if (!streams.length) return status('Turn on a source in the ⋯ menu first')
+  if (!streams.length) return status('Choose what to listen to in ⋯')
 
   rec = { t0: Date.now(), streams, chunks: [], live: [] }
   const mix = new AudioContext(), dest = mix.createMediaStreamDestination() // one mixed recording for the speaker split
@@ -81,49 +76,67 @@ async function start() {
   rec.recorder.start(1000)
   for (const [who, s] of streams) rec.live.push(await liveStream(who, s))
 
-  status('<span class="faint">Listening…</span>')
-  document.body.classList.replace('idle', 'rec') || document.body.classList.add('rec')
-  $('lang').disabled = true
-  const tick = () => $('recText').textContent = mmss((Date.now() - rec.t0) / 1000)
+  document.body.classList.replace('idle', 'rec')
+  caption(`<span class="u">${show === 'zh' ? '正在聆听…' : 'Listening…'}</span>`)
+  const tick = () => $('timer').textContent = mmss((Date.now() - rec.t0) / 1000)
   tick(); rec.timer = setInterval(tick, 500)
 }
 
 async function stop() {
   const r = rec; r.stopping = true
-  clearInterval(r.timer)
-  document.body.classList.replace('rec', 'idle'); $('recText').textContent = 'Start'; $('lang').disabled = false
+  clearInterval(r.timer); clearTimeout(fadeTimer)
+  document.body.classList.replace('rec', 'idle'); $('pill').classList.remove('quiet')
   await new Promise(res => { r.recorder.onstop = res; r.recorder.stop() })
   r.live.forEach(s => { s.ws.close(); s.ctx.close() }); r.mix.close()
   r.streams.forEach(([, s]) => s.getTracks().forEach(t => t.stop()))
   rec = null
   const audio = await new Blob(r.chunks, { type: 'audio/webm' }).arrayBuffer()
   const id = await window.mc.saveMeeting({ audio, captions })
-  status('<span class="spinner"></span>Saved. Working out who said what…')
+  status('<span class="spinner"></span>Saved · working out who said what…')
   const meta = await window.mc.diarize(id)
-  if (meta.status === 'ready') status('Transcript ready, split by speaker', ['Open', () => window.mc.openHome(id)])
-  else status(`Speaker split failed. Recording is saved. <span class="faint">${esc(meta.error || '')}</span>`, ['Library', () => window.mc.openHome(id)])
+  if (meta.status === 'ready') status('Transcript ready', ['Open', () => window.mc.openHome(id)])
+  else status('Speaker split failed · recording saved', ['Library', () => window.mc.openHome(id)])
 }
 
 let busy = false
 async function toggle() { if (busy) return; busy = true; try { rec ? await stop() : await start() } finally { busy = false } }
 
-// menu
+// clicks pass through the window except over the pill or the open menu
 const menu = $('menu')
-const setMenu = v => { menu.hidden = !v; document.body.classList.toggle('menu', v) }
+let over = false
+const interactive = () => window.mc.mouse(over || !menu.hidden)
+for (const el of [$('pill'), menu]) { el.onmouseenter = () => { over = true; interactive() }; el.onmouseleave = () => { over = false; interactive() } }
+const setMenu = v => { menu.hidden = !v; document.body.classList.toggle('menu', v); interactive() }
 $('more').onclick = e => { e.stopPropagation(); setMenu(menu.hidden) }
 document.addEventListener('click', e => { if (!menu.contains(e.target)) setMenu(false) })
+menu.querySelectorAll('[data-show]').forEach(b => b.onclick = () => {
+  if (rec) return // the live connections were opened for the current language
+  show = b.dataset.show
+  menu.querySelectorAll('[data-show] .chk').forEach(c => c.textContent = c.parentElement === b ? '✓' : '')
+})
 menu.querySelectorAll('[data-src]').forEach(b => b.onclick = () => {
   if (rec) return
   on[b.dataset.src] = !on[b.dataset.src]; b.querySelector('.chk').textContent = on[b.dataset.src] ? '✓' : ''
 })
 $('opacity').oninput = e => window.mc.opacity(e.target.value)
-$('ghost').onclick = () => { setMenu(false); window.mc.clickThrough() }
-$('hide').onclick = () => { setMenu(false); window.mc.win('min') }
+// text size, remembered between runs
+const setSize = px => { document.body.style.setProperty('--fs', px + 'px'); localStorage.size = px
+  menu.querySelectorAll('[data-size]').forEach(b => b.classList.toggle('on', b.dataset.size === String(px))) }
+menu.querySelectorAll('[data-size]').forEach(b => b.onclick = () => setSize(b.dataset.size))
+setSize(localStorage.size || 18)
+// drag the pill anywhere (buttons excluded); position is remembered by the main process
+$('pill').onpointerdown = e => {
+  if (e.button !== 0 || e.target.closest('button')) return
+  const x0 = e.screenX, y0 = e.screenY; let moved = false
+  $('pill').setPointerCapture(e.pointerId); window.mc.drag('start')
+  $('pill').onpointermove = m => { moved = true; window.mc.drag('move', m.screenX - x0, m.screenY - y0) }
+  $('pill').onpointerup = () => { $('pill').onpointermove = $('pill').onpointerup = null; if (moved) window.mc.drag('end') }
+}
 $('lib').onclick = () => { setMenu(false); window.mc.openHome() }
+$('hide').onclick = () => { setMenu(false); window.mc.win('min') }
+$('close').onclick = () => window.mc.win('min')
 $('quit').onclick = () => window.mc.win('close')
-
-$('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; $('lang').textContent = lang === 'zh' ? '中 → EN' : 'EN → 中' }
+$('start').onclick = toggle
 $('rec').onclick = toggle
 window.mc.on('toggle-record', toggle)
-window.mc.on('click-through', v => $('ghost').firstChild.textContent = v ? 'Click-through: on ' : 'Click-through ')
 window.mc.config().then(c => cfg = c)

@@ -6,55 +6,74 @@
 <title>Meeting Copilot</title>
 <link rel="stylesheet" href="style.css">
 <style>
-  html { background: transparent }
-  body { background: rgba(16, 16, 18, .86); border-radius: 14px; border: 1px solid rgba(255, 255, 255, .09);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06) }
-  /* controls: one row; the timer always shows while recording, the rest on hover */
-  .top { position: absolute; inset: 0 0 auto 0; height: 38px; display: flex; align-items: center; gap: 2px; padding: 0 8px; z-index: 2 }
-  .top > :not(#rec) { opacity: 0; transition: opacity .15s }
-  body:hover .top > *, body.idle .top > *, body.menu .top > * { opacity: 1 }
-  #rec { display: inline-flex; align-items: center; gap: 8px; padding: 0 10px 0 8px; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums }
-  #lang { font-weight: 600; letter-spacing: .02em }
-  .grow { flex: 1; height: 100% }
-  /* subtitles */
-  #subs { position: absolute; inset: 38px 0 0 0; overflow-y: auto; padding: 0 28px 14px; scroll-behavior: smooth;
-    -webkit-mask-image: linear-gradient(transparent, #000 28px) }
-  .cue { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 5px 0; opacity: .42; transition: opacity .25s }
-  .cue:nth-last-child(-n+2) { opacity: 1 }
-  .cue .who { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); padding-top: 5px; text-align: right }
-  .cue.them .who { color: rgba(170, 200, 255, .8) }
-  .cue .src { font-size: 18px; line-height: 1.45; font-weight: 500; user-select: text; text-shadow: 0 1px 2px rgba(0, 0, 0, .35) }
-  .cue .src .u { color: var(--ink2) }
-  .cue .tr { font-size: 14px; color: var(--ink2); margin-top: 1px; user-select: text }
-  .cue .tr:empty { display: none }
-  .hint { height: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink2); font-size: 14px }
-  /* menu */
-  #menu { position: absolute; top: 40px; right: 8px; width: 230px; padding: 6px; border-radius: 10px; z-index: 3;
-    background: rgba(28, 28, 30, .92); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(0, 0, 0, .4) }
-  .mi { display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left }
-  .mi:hover { background: var(--hover) } .mi kbd { margin-left: auto } .mi .chk { width: 14px; color: var(--ink) }
+  /* The window is a transparent strip; only the caption pill is drawn, and clicks pass through everywhere else. */
+  html, body { background: transparent }
+  body { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 16px 14px }
+  .pill { display: flex; align-items: center; gap: 12px; max-width: 100%; min-height: 44px; padding: 9px 20px 9px 16px; border-radius: 22px;
+    background: linear-gradient(180deg, rgba(64, 64, 70, .62), rgba(24, 24, 28, .70));
+    border: .5px solid rgba(255, 255, 255, .18);
+    box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .22), 0 8px 28px rgba(0, 0, 0, .28), 0 1px 3px rgba(0, 0, 0, .2);
+    transition: opacity .5s ease, transform .5s ease }
+  /* quiet: nobody spoke for a while - shrink to just the recording dot + timer */
+  .pill.quiet:not(:hover) #text { display: none }
+  .pill.quiet:not(:hover) { opacity: .75; padding: 6px 12px; min-height: 0 }
+  .pill { cursor: grab } .pill:active { cursor: grabbing }
+  #text { font: 500 var(--fs, 18px)/1.4 "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", sans-serif; letter-spacing: .005em;
+    color: rgba(255, 255, 255, .97); text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+    max-height: 2.8em; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; user-select: text }
+  #text .u { color: rgba(255, 255, 255, .62) }
+  #text.hint { display: block; font-size: 14px; color: rgba(255, 255, 255, .75); font-weight: 400; white-space: nowrap }
+  .dot { width: 7px; height: 7px }
+  #rec { display: none; align-items: center; gap: 7px; height: 26px; padding: 0 4px; border: 0; background: none; cursor: pointer;
+    color: rgba(255, 255, 255, .7); font: 500 12px "Segoe UI Variable Text", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums }
+  body.rec #rec { display: inline-flex }
+  /* controls slide in on hover */
+  .ctl { display: flex; gap: 2px; margin-left: 2px; max-width: 0; overflow: hidden; opacity: 0; transition: max-width .25s ease, opacity .2s ease }
+  .pill:hover .ctl, body.idle .ctl, body.menu .ctl { max-width: 220px; opacity: 1 }
+  .ctl .ibtn { height: 26px; border-radius: 13px; font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, .8) }
+  .ctl .ibtn:hover { background: rgba(255, 255, 255, .14) }
+  #start { background: rgba(255, 255, 255, .92); color: #111 } #start:hover { background: #fff }
+  body.rec #start { display: none }
+  .act { height: 26px; padding: 0 12px; border-radius: 13px; border: 0; background: rgba(255, 255, 255, .92); color: #111; font-weight: 600; cursor: pointer }
+  /* menu opens upward */
+  #menu { position: absolute; bottom: 66px; width: 240px; padding: 6px; border-radius: 14px;
+    background: rgba(40, 40, 44, .9); border: .5px solid rgba(255, 255, 255, .16); box-shadow: 0 16px 40px rgba(0, 0, 0, .35) }
+  .mi { display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; cursor: pointer; text-align: left }
+  .mi:hover { background: var(--hover) } .mi .key { margin-left: auto; color: var(--ink3); font-size: 11.5px } .mi .chk { width: 14px }
+  .sizes { display: flex; gap: 4px; padding: 2px 6px 4px }
+  .sizes button { flex: 1; height: 30px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .06); cursor: pointer; color: var(--ink2) }
+  .sizes button:hover { background: var(--hover) } .sizes button.on { background: rgba(255, 255, 255, .18); color: var(--ink) }
   .mi input { flex: 1; accent-color: #fff }
-  .sep { height: 1px; background: var(--line); margin: 5px 4px }
+  .sep { height: .5px; background: rgba(255, 255, 255, .14); margin: 5px 6px }
+  .mi.title { color: var(--ink3); font-size: 11px; height: 24px; cursor: default } .mi.title:hover { background: none }
 </style>
 </head>
 <body class="idle">
-<div class="top drag">
-  <button class="ibtn" id="rec" title="Start / stop (Ctrl+Shift+R)"><span class="dot"></span><span id="recText">Start</span></button>
-  <div class="grow"></div>
-  <button class="ibtn" id="lang" title="Spoken language → translation">中 → EN</button>
-  <button class="ibtn" id="more" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
-</div>
-<main id="subs"><div class="hint" id="hint">Press <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>R</kbd> to start live captions</div></main>
 <div id="menu" hidden>
-  <button class="mi" data-src="me"><span class="chk">✓</span>My microphone</button>
-  <button class="mi" data-src="them"><span class="chk">✓</span>Call audio (others)</button>
+  <div class="mi title">SHOW CAPTIONS IN</div>
+  <button class="mi" data-show="en"><span class="chk">✓</span>English</button>
+  <button class="mi" data-show="zh"><span class="chk"></span>中文</button>
   <div class="sep"></div>
+  <div class="mi title">LISTEN TO</div>
+  <button class="mi" data-src="me"><span class="chk">✓</span>Microphone (room)</button>
+  <button class="mi" data-src="them"><span class="chk">✓</span>Computer sound (call)</button>
+  <div class="sep"></div>
+  <div class="mi title">TEXT SIZE</div>
+  <div class="sizes"><button data-size="15" style="font-size:12px">A</button><button data-size="18" style="font-size:15px">A</button><button data-size="23" style="font-size:19px">A</button></div>
   <label class="mi">Opacity <input type="range" id="opacity" min="0.3" max="1" step="0.05" value="1"></label>
-  <button class="mi" id="ghost">Click-through <kbd>Ctrl⇧X</kbd></button>
-  <button class="mi" id="hide">Hide <kbd>Ctrl⇧H</kbd></button>
   <div class="sep"></div>
   <button class="mi" id="lib">Meeting library</button>
+  <button class="mi" id="hide">Hide captions <span class="key">Ctrl + Shift + H</span></button>
   <button class="mi" id="quit">Quit</button>
+</div>
+<div class="pill" id="pill">
+  <button id="rec" title="Stop (Ctrl+Shift+R)"><span class="dot"></span><span id="timer">0:00</span></button>
+  <div id="text" class="hint">Live captions <span style="opacity:.6">· Ctrl + Shift + R</span></div>
+  <div class="ctl">
+    <button class="ibtn" id="start" title="Start (Ctrl + Shift + R)">Start</button>
+    <button class="ibtn" id="more" title="Settings"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+    <button class="ibtn" id="close" title="Hide captions (Ctrl + Shift + H) · bring back from the tray icon"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  </div>
 </div>
 <script src="overlay.js"></script>
 </body>

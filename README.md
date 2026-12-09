@@ -1,10 +1,10 @@
-# Meeting Copilot
+﻿# Meeting Copilot
 
 A Windows app that sits on top of any meeting (Teams, WeLink, Zoom, or a meeting room).
 
 **During the meeting**
 - A subtitle bar at the bottom of the screen, hidden from screen share.
-- Live captions of everyone talking, with Chinese ⇄ English translation.
+- Live captions of everyone talking, with Chinese â‡„ English translation.
 - *(next)* Your backup when you blank out: when someone asks a question, a short suggested answer from your prep docs and past meetings.
 
 **After the meeting**
@@ -18,9 +18,9 @@ A Windows app that sits on top of any meeting (Teams, WeLink, Zoom, or a meeting
 ## How it fits together
 
 ```
-Windows app (thin)  ──SSH tunnel──►  server/ (FastAPI on the Linux server, 127.0.0.1:8620)
-  overlay: mic + call audio            /live     → MOSS live (captions) + DeepSeek Flash (translation)
-  library: transcripts, speakers       /diarize  → MOSS transcribe-diarize-pro (who said what)
+Windows app (thin)  â”€â”€SSH tunnelâ”€â”€â–º  server/ (FastAPI on the Linux server, 127.0.0.1:8620)
+  overlay: mic + call audio            /live     â†’ MOSS live (captions) + DeepSeek Flash (translation)
+  library: transcripts, speakers       /diarize  â†’ MOSS transcribe-diarize-pro (who said what)
                                        (next) Studio workflow (notes), RAGFlow + bge-m3 (library), DeepSeek (answers)
 ```
 
@@ -43,7 +43,7 @@ cd app; npm install
 npm start
 ```
 
-Hotkeys: `Ctrl+Shift+R` start/stop, `Ctrl+Shift+H` hide, `Ctrl+Shift+X` click-through.
+Hotkeys: `Ctrl+Shift+R` start/stop, `Ctrl+Shift+H` hide/show (or the tray icon). Drag the caption pill to move it; text size and opacity are in its ⋯ menu.
 Meetings are saved in `%APPDATA%\meeting-copilot\meetings\<date-time>\`.
 
 ## Known limits
@@ -52,3 +52,4 @@ Meetings are saved in `%APPDATA%\meeting-copilot\meetings\<date-time>\`.
 - Diarize takes files up to 60 minutes; longer meetings need splitting (not done yet).
 - If you use speakers instead of headphones, your mic also hears the call, so "them" can show up twice.
 - Audio is processed by MOSS's cloud in China.
+
