@@ -1,5 +1,9 @@
 # Prep notes: Bank Nusantara meeting (SAMPLE, fictional)
 
+## Goals for this meeting
+- Agree the PoC scope and get a kickoff date.
+- Find out who signs off the PoC on the bank's side.
+
 ## Deployment
 - The solution can be deployed fully on-premises on Huawei Cloud Stack 8.5. No data leaves the bank's data centre.
 - A hybrid option keeps customer data on-prem and uses the public cloud only for non-sensitive workloads.

@@ -1,12 +1,12 @@
-"""Add already-diarized MOSS outputs to the knowledge index (e.g. meetings recorded before the app existed).
-Run: .venv/bin/python seed_meetings.py <diarized.json> <title> [...]   then ./run.sh so the server reloads the index."""
-import json, pathlib, sys
+"""Add already-diarized MOSS outputs to the library (e.g. meetings recorded before the app existed).
+Run: .venv/bin/python seed_meetings.py <diarized.json> <title> [...]   (RAGFlow indexes them in the background)"""
+import json, pathlib, shutil, sys
 
-import kb
+import app
 
 args = sys.argv[1:]
 for path, title in zip(args[::2], args[1::2]):
-    d = json.loads(pathlib.Path(path).read_text())
     mid = "seed-" + pathlib.Path(path).stem
-    kb.put({"id": f"m-{mid}", "kind": "meeting", "meeting": mid, "title": title, "names": {}}, kb.chunk_meeting(d["segments"]))
+    (app.DATA / mid).mkdir(exist_ok=True); shutil.copy(path, app.DATA / mid / "diarized.json")  # so renames can re-index it
+    app.index_meeting(mid, json.loads(pathlib.Path(path).read_text())["segments"], title, {})
     print("indexed", mid, title)
