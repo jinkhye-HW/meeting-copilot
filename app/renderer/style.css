@@ -1,8 +1,12 @@
 /* Shared look: dark smoked glass, monochrome; colour only where it carries meaning (recording, speakers). */
 :root {
-  --ink: rgba(255, 255, 255, .96); --ink2: rgba(255, 255, 255, .64); --ink3: rgba(255, 255, 255, .40);
+  --ink: rgba(255, 255, 255, .96); --ink2: rgba(255, 255, 255, .74); --ink3: rgba(255, 255, 255, .52);
   --line: rgba(255, 255, 255, .10); --hover: rgba(255, 255, 255, .08); --press: rgba(255, 255, 255, .14);
   --tint: #161618; --rec: #ff5f57; color-scheme: dark;
+  /* liquid glass: thin clear fill, bright top rim, soft inner glow */
+  --glass: rgba(255, 255, 255, .06); --edge: rgba(255, 255, 255, .16);
+  --rim: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -.5px 0 rgba(255, 255, 255, .06), inset 0 0 14px rgba(255, 255, 255, .03);
+  --lift: 0 10px 30px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .18);
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
@@ -15,9 +19,9 @@ button { font: inherit; color: inherit }
   background: transparent; color: var(--ink2); cursor: pointer; transition: background .12s, color .12s }
 .ibtn:hover { background: var(--hover); color: var(--ink) } .ibtn:active { background: var(--press) }
 .ibtn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
-.btn { height: 30px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--hover); color: var(--ink); cursor: pointer; font-weight: 500 }
-.btn:hover { background: var(--press) } .btn.solid { background: #fff; color: #111; border-color: #fff } .btn.solid:hover { background: #e8e8e8 }
-.field { background: rgba(255, 255, 255, .06); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; font: inherit; outline: none }
+.btn { height: 30px; padding: 0 14px; border-radius: 15px; border: .5px solid var(--edge); background: var(--glass); box-shadow: var(--rim); color: var(--ink); cursor: pointer; font-weight: 500 }
+.btn:hover { background: var(--press) } .btn.solid { background: rgba(255, 255, 255, .9); color: #111; border-color: #fff } .btn.solid:hover { background: #fff }
+.field { background: rgba(255, 255, 255, .05); color: var(--ink); border: .5px solid var(--edge); box-shadow: var(--rim); border-radius: 9px; padding: 5px 9px; font: inherit; outline: none }
 .field:focus { border-color: rgba(255, 255, 255, .35) }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink3); flex: none }
 .rec .dot { background: var(--rec); animation: pulse 1.6s ease-in-out infinite } @keyframes pulse { 50% { opacity: .35 } }

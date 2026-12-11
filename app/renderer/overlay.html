@@ -10,16 +10,18 @@
   html, body { background: transparent }
   body { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 16px 14px }
   .pill { display: flex; align-items: center; gap: 12px; max-width: 100%; min-height: 44px; padding: 9px 20px 9px 16px; border-radius: 22px;
-    background: linear-gradient(180deg, rgba(64, 64, 70, .62), rgba(24, 24, 28, .70));
-    border: .5px solid rgba(255, 255, 255, .18);
-    box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .22), 0 8px 28px rgba(0, 0, 0, .28), 0 1px 3px rgba(0, 0, 0, .2);
+    /* liquid glass: clear smoke core + bright specular rim (gradient border); no backdrop blur possible on a transparent window */
+    background: linear-gradient(180deg, rgba(40, 40, 46, .46), rgba(18, 18, 22, .54)) padding-box,
+      linear-gradient(160deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .08) 35%, rgba(255, 255, 255, .04) 65%, rgba(255, 255, 255, .30)) border-box;
+    border: 1px solid transparent;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 18px rgba(255, 255, 255, .05), 0 8px 28px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .18);
     transition: opacity .5s ease, transform .5s ease }
   /* quiet: nobody spoke for a while - shrink to just the recording dot + timer */
   .pill.quiet:not(:hover) #text { display: none }
   .pill.quiet:not(:hover) { opacity: .75; padding: 6px 12px; min-height: 0 }
   .pill { cursor: grab } .pill:active { cursor: grabbing }
   #text { font: 500 var(--fs, 18px)/1.4 "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", sans-serif; letter-spacing: .005em;
-    color: rgba(255, 255, 255, .97); text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+    color: rgba(255, 255, 255, .97); text-shadow: 0 1px 2px rgba(0, 0, 0, .6), 0 0 10px rgba(0, 0, 0, .35);
     max-height: 2.8em; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; user-select: text }
   #text .u { color: rgba(255, 255, 255, .62) }
   #text.hint { display: block; font-size: 14px; color: rgba(255, 255, 255, .75); font-weight: 400; white-space: nowrap }
@@ -29,30 +31,38 @@
   body.rec #rec { display: inline-flex }
   /* controls slide in on hover */
   .ctl { display: flex; gap: 2px; margin-left: 2px; max-width: 0; overflow: hidden; opacity: 0; transition: max-width .25s ease, opacity .2s ease }
-  .pill:hover .ctl, body.idle .ctl, body.menu .ctl { max-width: 220px; opacity: 1 }
+  .pill:hover .ctl, body.idle .ctl, body.menu .ctl { max-width: 300px; opacity: 1 }
   .ctl .ibtn { height: 26px; border-radius: 13px; font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, .8) }
   .ctl .ibtn:hover { background: rgba(255, 255, 255, .14) }
-  #start { background: rgba(255, 255, 255, .92); color: #111 } #start:hover { background: #fff }
+  #start { background: rgba(255, 255, 255, .88); box-shadow: inset 0 1px 0 #fff; color: #111 } #start:hover { background: #fff }
   body.rec #start { display: none }
   .act { height: 26px; padding: 0 12px; border-radius: 13px; border: 0; background: rgba(255, 255, 255, .92); color: #111; font-weight: 600; cursor: pointer }
   /* menu opens upward */
   #menu { position: absolute; bottom: 66px; width: 240px; padding: 6px; border-radius: 14px;
-    background: rgba(40, 40, 44, .9); border: .5px solid rgba(255, 255, 255, .16); box-shadow: 0 16px 40px rgba(0, 0, 0, .35) }
+    background: rgba(36, 36, 42, .84); border: .5px solid rgba(255, 255, 255, .22); box-shadow: var(--rim), 0 16px 40px rgba(0, 0, 0, .3) }
   .mi { display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; cursor: pointer; text-align: left }
-  .mi:hover { background: var(--hover) } .mi .key { margin-left: auto; color: var(--ink3); font-size: 11.5px } .mi .chk { width: 14px }
+  .mi:hover { background: var(--hover) } .mi .chk { width: 14px }
   .sizes { display: flex; gap: 4px; padding: 2px 6px 4px }
   .sizes button { flex: 1; height: 30px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .06); cursor: pointer; color: var(--ink2) }
   .sizes button:hover { background: var(--hover) } .sizes button.on { background: rgba(255, 255, 255, .18); color: var(--ink) }
   .mi input { flex: 1; accent-color: #fff }
   .sep { height: .5px; background: rgba(255, 255, 255, .14); margin: 5px 6px }
   .mi.title { color: var(--ink3); font-size: 11px; height: 24px; cursor: default } .mi.title:hover { background: none }
+  /* agenda: "2/5" progress chip in the pill while recording; it and the Brief button open the floating Brief window */
+  #agendaBtn { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border: 0; border-radius: 13px; cursor: pointer;
+    background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .8); font: 600 12px "Segoe UI Variable Text", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; transition: background .3s }
+  #agendaBtn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+  #agendaBtn:hover { background: rgba(255, 255, 255, .18) } #agendaBtn.ping { background: rgba(52, 199, 89, .45) }
+  body:not(.rec) #agendaBtn { display: none }
   /* suggestion card: sits above the pill, same material */
   #sugg { width: min(560px, 100%); margin-bottom: 10px; padding: 12px 14px 12px 16px; border-radius: 16px;
-    background: linear-gradient(180deg, rgba(58, 58, 64, .86), rgba(22, 22, 26, .90)); border: .5px solid rgba(255, 255, 255, .18);
-    box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .22), 0 8px 28px rgba(0, 0, 0, .28); animation: in .25s ease both }
+    background: linear-gradient(180deg, rgba(40, 40, 46, .62), rgba(18, 18, 22, .70)) padding-box,
+      linear-gradient(160deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 35%, rgba(255, 255, 255, .04) 65%, rgba(255, 255, 255, .26)) border-box;
+    border: 1px solid transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 18px rgba(255, 255, 255, .05), 0 8px 28px rgba(0, 0, 0, .22); animation: in .25s ease both }
   @keyframes in { from { opacity: 0; transform: translateY(6px) } }
   #sugg .sh { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600; letter-spacing: .06em;
     text-transform: uppercase; color: rgba(255, 255, 255, .55); margin: -4px -6px 2px 0 }
+  #sugg .sq:empty, #sugg .ss:empty { display: none }
   #sugg .sq { font-size: 12.5px; color: rgba(255, 255, 255, .55); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   #sugg .sa { font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, .96); user-select: text }
   #sugg .ss { margin-top: 6px; font-size: 11.5px; color: rgba(255, 255, 255, .45) }
@@ -60,7 +70,7 @@
 </head>
 <body class="idle">
 <div id="sugg" hidden>
-  <div class="sh"><span>Suggested answer</span><button class="ibtn" id="suggX" title="Dismiss"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
+  <div class="sh"><span id="suggK">Suggested answer</span><button class="ibtn" id="suggX" title="Dismiss"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
   <div class="sq" id="suggQ"></div>
   <div class="sa" id="suggA"></div>
   <div class="ss" id="suggS"></div>
@@ -71,14 +81,15 @@
   <label class="mi">Opacity <input type="range" id="opacity" min="0.3" max="1" step="0.05" value="1"></label>
   <div class="sep"></div>
   <button class="mi" id="lib">Open Meeting Copilot</button>
-  <button class="mi" id="hide">Hide captions <span class="key">Ctrl + Shift + H</span></button>
-  <button class="mi" id="quit">Quit</button>
 </div>
 <div class="pill" id="pill">
   <button id="rec" title="Stop (Ctrl+Shift+R)"><span class="dot"></span><span id="timer">0:00</span></button>
+  <button id="agendaBtn" title="Agenda" hidden><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span id="agendaN"></span></button>
   <div id="text" class="hint">Live captions <span style="opacity:.6">· Ctrl + Shift + R</span></div>
   <div class="ctl">
     <button class="ibtn" id="start" title="Start (Ctrl + Shift + R)">Start</button>
+    <button class="ibtn" id="cardsOpen" title="Suggestions (floating window)"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg></button>
+    <button class="ibtn" id="briefOpen" title="Brief and agenda (floating window)"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></button>
     <button class="ibtn" id="more" title="Settings"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
     <button class="ibtn" id="close" title="Hide captions (Ctrl + Shift + H) · bring back from the tray icon"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
   </div>

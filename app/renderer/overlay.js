@@ -4,6 +4,15 @@ const $ = id => document.getElementById(id)
 const on = { me: true, them: true }
 let cfg, show = 'en', rec = null, captions = [], latest = {}, fadeTimer, suggTimer, overSugg = false
 
+const CARD = { answer: 'Suggested answer', 'heads-up': 'Heads-up', missing: 'Not covered yet', ask: 'You could ask', 'follow-up': 'Still open from before' }
+let agendaDone = 0
+function agenda({ items, now }) { // from the server: Prep-page topics, ticked as the conversation covers them
+  const done = items.filter(x => x.done).length
+  $('agendaBtn').hidden = !items.length; $('agendaN').textContent = `${done}/${items.length}`
+  if (done > agendaDone) { $('agendaBtn').classList.add('ping'); setTimeout(() => $('agendaBtn').classList.remove('ping'), 1500) }
+  agendaDone = done
+  window.mc.panelData('brief', { items, now }) // the floating Brief window shows the checklist
+}
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 // same rule as the server's is_zh: more Han characters than Latin words = Chinese
@@ -36,11 +45,17 @@ function onEvent(who, { action, data = {} }) {
     if (action === 'translation') { const c = entry(); if (c) c.tr = data.text }
     caption(esc(data.text))
   } else if (action === 'suggestion') {
-    $('suggQ').textContent = data.q; $('suggA').textContent = data.a
-    $('suggS').textContent = data.sources?.length ? 'From ' + data.sources.map(s => s.kind === 'meeting' && s.t != null ? `${s.title} · ${mmss(s.t)}` : s.title).join(', ') : ''
-    $('sugg').hidden = false; $('sugg').style.animation = 'none'; $('sugg').offsetHeight; $('sugg').style.animation = '' // replay the entrance
-    clearTimeout(suggTimer); suggTimer = setTimeout(() => { if (!overSugg) $('sugg').hidden = true }, 30000)
-  } else if (action === 'error') console.warn('live error', who, data)
+    window.mc.panelData('cards', data) // kept in the Suggestions window; the pop-up card only shows when that window is closed
+    window.mc.panelOpen('cards').then(open => open || popCard(data))
+  } else if (action === 'agenda') agenda(data)
+  else if (action === 'error') console.warn('live error', who, data)
+}
+
+function popCard(data) {
+  $('suggK').textContent = CARD[data.kind] || CARD.answer; $('suggQ').textContent = data.q; $('suggA').textContent = data.a
+  $('suggS').textContent = data.sources?.length ? 'From ' + data.sources.map(s => s.kind === 'meeting' && s.t != null ? `${s.title} · ${mmss(s.t)}` : s.title).join(', ') : ''
+  $('sugg').hidden = false; $('sugg').style.animation = 'none'; $('sugg').offsetHeight; $('sugg').style.animation = '' // replay the entrance
+  clearTimeout(suggTimer); suggTimer = setTimeout(() => { if (!overSugg) $('sugg').hidden = true }, 30000)
 }
 
 async function liveStream(who, stream) {
@@ -50,7 +65,7 @@ async function liveStream(who, stream) {
   ctx.createMediaStreamSource(stream).connect(node); node.connect(ctx.destination) // worklet writes no output, so this is silent
   const s = { ctx, ws: null }
   const connect = () => {
-    s.ws = new WebSocket(`${cfg.server.replace(/^http/, 'ws')}/live?token=${encodeURIComponent(cfg.token)}&source=zh&target=en&show=${show}`)
+    s.ws = new WebSocket(`${cfg.server.replace(/^http/, 'ws')}/live?token=${encodeURIComponent(cfg.token)}&source=zh&target=en&show=${show}&who=${who}&meeting=${rec.t0}`)
     s.ws.onmessage = e => onEvent(who, JSON.parse(e.data))
     s.ws.onclose = () => { if (rec && !rec.stopping) setTimeout(connect, 1000) } // MOSS ends sessions at 60 min; just reconnect
   }
@@ -60,7 +75,7 @@ async function liveStream(who, stream) {
 }
 
 async function start() {
-  captions = []; latest = {}; $('sugg').hidden = true
+  captions = []; latest = {}; $('sugg').hidden = true; agendaDone = 0; $('agendaBtn').hidden = true
   cfg = await window.mc.config(); show = cfg.settings.show; Object.assign(on, { me: cfg.settings.me, them: cfg.settings.them })
   const streams = []
   try {
@@ -121,6 +136,8 @@ $('suggX').onclick = () => { $('sugg').hidden = true; over = overSugg = false; i
 const setMenu = v => { menu.hidden = !v; document.body.classList.toggle('menu', v); interactive() }
 $('more').onclick = e => { e.stopPropagation(); setMenu(menu.hidden) }
 document.addEventListener('click', e => { if (!menu.contains(e.target)) setMenu(false) })
+$('agendaBtn').onclick = $('briefOpen').onclick = () => window.mc.panel('brief')
+$('cardsOpen').onclick = () => { window.mc.panel('cards'); $('sugg').hidden = true }
 $('opacity').oninput = e => window.mc.opacity(e.target.value)
 // text size, remembered between runs
 const setSize = px => { document.body.style.setProperty('--fs', px + 'px'); localStorage.size = px
@@ -136,9 +153,7 @@ $('pill').onpointerdown = e => {
   $('pill').onpointerup = () => { $('pill').onpointermove = $('pill').onpointerup = null; if (moved) window.mc.drag('end') }
 }
 $('lib').onclick = () => { setMenu(false); window.mc.openHome() }
-$('hide').onclick = () => { setMenu(false); window.mc.win('min') }
-$('close').onclick = () => window.mc.win('min')
-$('quit').onclick = () => window.mc.win('close')
+$('close').onclick = () => window.mc.win('min') // hides the bar only; quit from the main window's × or the tray
 $('start').onclick = toggle
 $('rec').onclick = toggle
 window.mc.on('toggle-record', toggle)
