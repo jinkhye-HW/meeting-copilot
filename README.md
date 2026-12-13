@@ -23,7 +23,7 @@ The app opens to a main window: **Start live captions**, **Ask**, **Meetings**, 
 
 ## Competition materials
 - `slides/index.html` - the deck (open in a browser; arrow keys to move)
-- Demo video (Chinese, ~4 min): rebuilt by `demo/` - see `demo/README.md`. Meeting audio is synthetic, people are stock footage, the customer is fictional.
+- Demo video (Chinese, ~4 min): [release v1.0](https://github.com/jinkhye-HW/meeting-copilot/releases/tag/v1.0); rebuilt by `demo/` - see `demo/README.md`. Meeting audio is synthetic, people are stock footage, the customer is fictional.
 
 ## How it fits together
 

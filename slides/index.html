@@ -66,7 +66,7 @@
   </div>
   <div style="position:absolute; right:70px; top:190px; width:960px">
     <img class="shot" src="img/live-answer.jpg" style="box-shadow:0 30px 70px rgba(20,30,50,.3)">
-    <div style="font-size:17px; color:var(--dim); margin-top:18px">演示画面：客户问数据是否出境，助手在字幕条上方弹出带出处的建议回答；右侧议程按讨论进度自动勾选。</div>
+    <div style="font-size:17px; color:var(--dim); margin-top:18px">演示画面：客户问数据是否出境，助手弹出带出处的建议回答。</div>
   </div>
 </section>
 
@@ -89,7 +89,7 @@
       <div style="padding:24px 26px; flex:1">
         <div style="font-size:30px; font-weight:700">跨语言、被追问、易说错</div>
         <ul class="d" style="margin-top:16px"><li>客户用英文快速发言，术语多，跟不上</li><li>被问到部署、峰值、合规时，答案在文档里，但当场找不到</li><li>采购追问价格折扣，可能当场答应了不该答应的</li></ul>
-        <div class="crop" style="height:230px; margin-top:22px"><img src="img/card-price.jpg" style="object-position:center"></div>
+        <img class="shot" src="img/card-price.jpg" style="margin-top:22px">
       </div>
       <div class="box" style="margin:0 18px 18px; border-left:5px solid var(--live)"><b>助手：</b>实时中文字幕；从知识库给出带出处的建议回答；价格类问题按报价规则提醒。</div>
     </div>
@@ -167,18 +167,18 @@
   <div class="body" style="display:grid; grid-template-columns:1170px 1fr; gap:44px">
     <div style="position:relative; align-self:start">
       <img class="shot" src="img/live-answer.jpg">
-      <div class="ring" style="left:30.5%; top:82.6%; width:39.5%; height:8%"></div>
-      <div class="ring" style="left:31%; top:65.2%; width:37.6%; height:17%"></div>
-      <div class="ring" style="left:79.4%; top:8.4%; width:19.6%; height:45%"></div>
-      <div class="mk" style="left:30.5%; top:86.6%">1</div>
-      <div class="mk" style="left:31%; top:65.2%">2</div>
-      <div class="mk" style="left:79.4%; top:8.4%">3</div>
+      <div class="ring" style="left:35.4%; top:83.3%; width:29.4%; height:7.2%"></div>
+      <div class="ring" style="left:31.4%; top:64.4%; width:37.6%; height:18%"></div>
+      <div class="ring" style="left:79.3%; top:8.9%; width:19.9%; height:44.6%"></div>
+      <div class="mk" style="left:35.4%; top:86.9%">1</div>
+      <div class="mk" style="left:31.4%; top:64.4%">2</div>
+      <div class="mk" style="left:79.3%; top:8.9%">3</div>
     </div>
     <div style="display:flex; flex-direction:column; gap:24px">
-      <div class="cap" style="margin:0"><span class="no">1</span><div><b>字幕条</b>英文发言实时翻成中文，只显示一行、边说边出；单句翻译约 1.7 秒。中文发言则显示英文，按使用者的语言设置。</div></div>
-      <div class="cap" style="margin:0"><span class="no">2</span><div><b>提示卡</b>每说完一句，助手重读整场对话和全部会前资料；需要时出一张卡，并注明来自哪份文件。没把握就不出。</div></div>
-      <div class="cap" style="margin:0"><span class="no">3</span><div><b>简报与议程</b>会前生成的简报贴在一侧；议程随讨论自动勾选，示例会议结束时为 3/4，剩下的"验收签字人"由提示卡提醒补问。</div></div>
-      <div class="box" style="margin-top:auto"><b>屏幕共享看不到：</b>字幕条和提示卡不会出现在共享画面中；鼠标可以穿透字幕条，不影响操作会议软件。</div>
+      <div class="cap" style="margin:0"><span class="no">1</span><div><b>字幕条</b>英文发言实时翻成中文，一行、边说边出；单句约 1.7 秒。反向（中译英）同样支持。</div></div>
+      <div class="cap" style="margin:0"><span class="no">2</span><div><b>提示卡</b>每句话后，助手结合整场对话和会前资料判断是否出卡；卡片注明来源文件，没有依据不出。</div></div>
+      <div class="cap" style="margin:0"><span class="no">3</span><div><b>简报与议程</b>会前简报贴在一侧；议程随讨论自动勾选（示例结束时 3/4）。</div></div>
+      <div class="box" style="margin-top:auto"><b>屏幕共享看不到：</b>字幕条和提示卡不进入共享画面；鼠标可穿透字幕条。</div>
     </div>
   </div>
   <div class="ft"><span>会议助手 Meeting Copilot</span><span>5</span></div>
@@ -190,13 +190,13 @@
     <p>以下 5 张卡均来自演示会议的实际录制；每张卡上方灰字是触发它的那句话，底部是引用的资料。</p><span class="st tag" style="--c:var(--live)">会中</span></div>
   <div class="body" style="display:grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:auto auto; align-content:center; gap:64px 36px">
     <div><span class="chip" style="--c:#2563eb">建议回答</span> <span style="font-size:19px; margin-left:6px">CISO 问数据会不会出到新加坡公有云</span>
-      <img class="shot" src="img/card-answer.jpg" style="margin-top:12px"><div style="font-size:19px; color:var(--txt); margin-top:12px; line-height:1.5">同事还在犹豫，助手已从方案文档找到答案：全本地部署，不连外部云。</div></div>
+      <img class="shot" src="img/card-answer.jpg" style="margin-top:12px"><div style="font-size:19px; color:var(--txt); margin-top:12px; line-height:1.5">从方案文档找到答案：全本地部署，不连外部云。</div></div>
     <div><span class="chip" style="--c:var(--post)">之前的待办</span> <span style="font-size:19px; margin-left:6px">话题涉及数据驻留</span>
-      <img class="shot" src="img/card-todo.jpg" style="margin-top:12px"><div style="font-size:19px; color:var(--txt); margin-top:12px; line-height:1.5">客户还没问，助手先提醒：上次承诺的 RMiT 合规映射仍未发出。</div></div>
+      <img class="shot" src="img/card-todo.jpg" style="margin-top:12px"><div style="font-size:19px; color:var(--txt); margin-top:12px; line-height:1.5">客户未问先提醒：上次承诺的 RMiT 合规映射仍未发出。</div></div>
     <div><span class="chip" style="--c:#2563eb">建议回答</span> <span style="font-size:19px; margin-left:6px">客户说开斋节业务量翻三倍</span>
       <img class="shot" src="img/card-peak.jpg" style="margin-top:12px"><div style="font-size:19px; color:var(--txt); margin-top:12px; line-height:1.5">从 PoC 计划找出峰值方案：2 台扩到 4 台，或按优先级排队。</div></div>
     <div><span class="chip" style="--c:var(--red)">注意</span> <span style="font-size:19px; margin-left:6px">采购当场问年费和三月前折扣</span>
-      <img class="shot" src="img/card-price.jpg" style="margin-top:12px"><div style="font-size:19px; color:var(--txt); margin-top:12px; line-height:1.5">按报价规则：会上不报价、不承诺折扣，并给出可以说的话。</div></div>
+      <img class="shot" src="img/card-price.jpg" style="margin-top:12px"><div style="font-size:19px; color:var(--txt); margin-top:12px; line-height:1.5">按报价规则：会上不报价、不承诺折扣，给出可以说的话。</div></div>
     <div><span class="chip" style="--c:var(--kb)">还没讲到</span> <span style="font-size:19px; margin-left:6px">会议接近结束</span>
       <img class="shot" src="img/card-missing.jpg" style="margin-top:12px"><div style="font-size:19px; color:var(--txt); margin-top:12px; line-height:1.5">议程里的验收签字人还没确认，提醒在散会前补问。</div></div>
     <div class="box" style="align-self:stretch">
@@ -219,15 +219,15 @@
   <div class="body" style="display:grid; grid-template-columns:1080px 1fr; gap:48px">
     <div style="position:relative; align-self:start">
       <img class="shot" src="img/transcript.jpg">
-      <div class="ring" style="left:0.6%; top:1%; width:8%; height:96%"></div>
-      <div class="ring" style="left:85.6%; top:1%; width:13.6%; height:96%"></div>
-      <div class="mk" style="left:4.6%; top:1%">1</div>
-      <div class="mk" style="left:92.4%; top:1%">2</div>
+      <div class="ring" style="left:0.8%; top:2.5%; width:7.6%; height:95%"></div>
+      <div class="ring" style="left:75.6%; top:5%; width:22.6%; height:82%"></div>
+      <div class="mk" style="left:0.8%; top:2.5%">1</div>
+      <div class="mk" style="left:75.6%; top:5%">2</div>
     </div>
     <div style="display:flex; flex-direction:column; gap:22px">
-      <div class="cap" style="margin:0"><span class="no">1</span><div><b>逐句标出说话人和时间</b>会后对整段录音做说话人分离，每句都有人名和时刻，点一下就能回放。</div></div>
-      <div class="cap" style="margin:0"><span class="no">2</span><div><b>声纹认人</b>每位说话人生成一个声纹，和见过的人比对，足够相似就自动填上名字；右侧显示每人发言占比。</div></div>
-      <div class="cap" style="margin:0"><span class="no">3</span><div><b>没认出的，填一次</b>在右侧输入名字，全场所有句子一起更新；声纹被记住，下次会议自动认出。</div></div>
+      <div class="cap" style="margin:0"><span class="no">1</span><div><b>逐句标出说话人和时间</b>每句都有人名和时刻，点一下就能回放。</div></div>
+      <div class="cap" style="margin:0"><span class="no">2</span><div><b>声纹认人</b>声纹与见过的人比对，相似就自动填名字；右侧显示发言占比。</div></div>
+      <div class="cap" style="margin:0"><span class="no">3</span><div><b>没认出的，填一次</b>输入一次名字，全场更新；下次会议自动认出。</div></div>
       <div class="box" style="margin-top:auto; font-size:18px"><b>测试数据：</b>同一人两场会议的声纹相似度 0.93，不同人 0.32–0.43，匹配阈值 0.6（目前基于一组测试样本）。<br><b>原文保留：</b>语音转写原文不被改动，整理和手工修改另存。</div>
     </div>
   </div>
@@ -271,7 +271,7 @@
       <div class="cap" style="margin:0"><span class="no">1</span><div><b>提问</b>"上次会上我们答应了 Kumar 什么？什么时候给？"</div></div>
       <div class="cap" style="margin:0"><span class="no">2</span><div><b>回答按时间串起来</b>11/25 承诺 12 月 5 日前交 RMiT 合规映射 → 12/4 王工还在补最后几条 → 12/13 Kumar 说仍未收到，陈磊答应本周五发。</div></div>
       <div class="cap" style="margin:0"><span class="no">3</span><div><b>每句都有出处</b>引用列出会议名和时刻；点开直接回到会议里的原话，可回放录音。</div></div>
-      <div class="box" style="margin-top:auto"><b>价值：</b>交接、复盘、写周报时，不用再翻录音或问同事"当时谁说的"。</div>
+      <div class="box" style="margin-top:auto"><b>用途：</b>交接、复盘、跟进客户时，直接查到当时谁说了什么。</div>
     </div>
   </div>
   <div class="ft"><span>会议助手 Meeting Copilot</span><span>9</span></div>
@@ -350,7 +350,6 @@
         <tr><td>伙伴赋能</td><td>伙伴政策、产品手册、常见问题</td></tr>
         <tr><td>内部评审</td><td>评审标准、往期结论</td></tr>
       </table>
-      <div style="font-size:17px; color:var(--dim); margin-top:14px">提示卡只依据当前团队空间的知识库，不同团队互不影响。</div>
     </div>
     <div style="border:1px solid var(--line); border-radius:14px; padding:28px">
       <div style="font-size:26px; font-weight:700">可单独复用的部件</div>
@@ -376,7 +375,7 @@
 <!-- 13 quality & compliance -->
 <section>
   <div class="hd"><h2>质量与合规：每条输出可回查，敏感内容不外露，人做最后决定</h2>
-    <p>已知限制如实列出，作为下一步的改进方向。</p></div>
+</div>
   <div class="body" style="display:grid; grid-template-columns:1fr 1fr 0.8fr; gap:32px">
     <div style="border-top:6px solid var(--live); background:var(--pane); border-radius:12px; padding:26px 28px">
       <div style="font-size:26px; font-weight:700">质量</div>
@@ -420,12 +419,12 @@
     <div style="font-size:60px; font-weight:800; margin-top:24px">每一场客户会议：有备而来、有据可答、有始有终</div>
     <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:28px; margin-top:60px">
       <div style="border-top:6px solid var(--pre); background:var(--pane); border-radius:12px; padding:24px 28px"><div style="font-size:26px; font-weight:700">会前 · 有备而来</div><div style="font-size:19px; color:var(--txt); margin-top:10px; line-height:1.6">资料入库，简报一键生成；上次答应的事自动列出</div><div class="crop" style="height:200px; margin-top:18px"><img src="img/todo.jpg" style="object-position:center bottom"></div></div>
-      <div style="border-top:6px solid var(--live); background:var(--pane); border-radius:12px; padding:24px 28px"><div style="font-size:26px; font-weight:700">会中 · 有据可答</div><div style="font-size:19px; color:var(--txt); margin-top:10px; line-height:1.6">中文字幕；带出处的提示卡；报价合规提醒</div><div class="crop" style="height:200px; margin-top:18px"><img src="img/card-answer.jpg" style="object-position:center"></div></div>
+      <div style="border-top:6px solid var(--live); background:var(--pane); border-radius:12px; padding:24px 28px"><div style="font-size:26px; font-weight:700">会中 · 有据可答</div><div style="font-size:19px; color:var(--txt); margin-top:10px; line-height:1.6">中文字幕；带出处的提示卡；报价合规提醒</div><img class="shot" src="img/card-answer.jpg" style="margin-top:18px"></div>
       <div style="border-top:6px solid var(--post); background:var(--pane); border-radius:12px; padding:24px 28px"><div style="font-size:26px; font-weight:700">会后 · 有始有终</div><div style="font-size:19px; color:var(--txt); margin-top:10px; line-height:1.6">认人转写、纪要邮件、跨会议问答，承诺闭环</div><div class="crop" style="height:200px; margin-top:18px"><img src="img/ask.jpg" style="object-position:left top"></div></div>
     </div>
     <table class="t" style="margin-top:56px; width:auto; font-size:20px">
       <tr><td style="padding-right:40px">代码</td><td><a href="https://github.com/jinkhye-HW/meeting-copilot" style="color:var(--red)">github.com/jinkhye-HW/meeting-copilot</a></td></tr>
-      <tr><td>演示视频</td><td>meeting-copilot-demo-v2.mp4（约 4 分钟，中文）</td></tr>
+      <tr><td>演示视频</td><td><a href="https://github.com/jinkhye-HW/meeting-copilot/releases/tag/v1.0" style="color:var(--red)">github.com/jinkhye-HW/meeting-copilot/releases/tag/v1.0</a>（约 4 分钟，中文）</td></tr>
       <tr><td>说明</td><td>演示中的客户、人物和资料均为虚构；会议音频为合成语音，人像为图库素材</td></tr>
     </table>
   </div>
