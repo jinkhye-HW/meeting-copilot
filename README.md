@@ -1,4 +1,4 @@
-﻿# Meeting Copilot
+# Meeting Copilot
 
 A Windows app that sits on top of any meeting (Teams, WeLink, Zoom, or a meeting room).
 
@@ -20,6 +20,10 @@ The app opens to a main window: **Start live captions**, **Ask**, **Meetings**, 
 
 **Across all meetings**
 - Ask: chat over all meetings and prep docs ("which meeting mentioned the 9 am flight?"). Answers cite the meeting and the moment; click to play it.
+
+## Competition materials
+- `slides/index.html` - the deck (open in a browser; arrow keys to move)
+- Demo video (Chinese, ~4 min): rebuilt by `demo/` - see `demo/README.md`. Meeting audio is synthetic, people are stock footage, the customer is fictional.
 
 ## How it fits together
 

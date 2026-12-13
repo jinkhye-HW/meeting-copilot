@@ -10,7 +10,7 @@ const DATA = app.getPath('userData'), MEETINGS = path.join(DATA, 'meetings')
 fs.mkdirSync(MEETINGS, { recursive: true })
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { return d } }
 const SETTINGS = path.join(DATA, 'settings.json')
-let settings = { show: 'en', me: true, them: true, ...readJson(SETTINGS, {}) }
+let settings = { show: 'zh', me: true, them: true, ...readJson(SETTINGS, {}) }
 
 let overlay, home, tunnel, tray, recording = null // recording = {t0} while live
 const send = (w, ch, ...a) => w && !w.isDestroyed() && w.webContents.send(ch, ...a)
@@ -53,9 +53,9 @@ function recBadge(on) {
   badge = win({ width: 108, height: 26, x: wa.x + wa.width - 120, y: wa.y + 10, transparent: true, backgroundColor: '#00000000', alwaysOnTop: true,
     skipTaskbar: true, resizable: false, hasShadow: false, focusable: false, minimizable: false, maximizable: false })
   badge.setAlwaysOnTop(true, 'screen-saver'); badge.setIgnoreMouseEvents(true)
-  badge.loadURL('data:text/html,' + encodeURIComponent(`<body style="margin:0;display:grid;place-items:center;height:100vh;font:500 12px 'Segoe UI Variable','Segoe UI',sans-serif">
+  badge.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(`<body style="margin:0;display:grid;place-items:center;height:100vh;font:500 12px 'Segoe UI Variable','Segoe UI',sans-serif">
     <div style="display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:13px;background:rgba(20,20,22,.55);border:.5px solid rgba(255,255,255,.18);color:rgba(255,255,255,.78)">
-    <span style="width:6px;height:6px;border-radius:3px;background:#ff5f57"></span>Recording</div></body>`))
+    <span style="width:6px;height:6px;border-radius:3px;background:#ff5f57"></span>${settings.show === 'zh' ? '录音中' : 'Recording'}</div></body>`))
   badge.once('ready-to-show', () => badge?.showInactive())
 }
 
@@ -84,7 +84,7 @@ function openHome(meetingId) {
   nativeTheme.themeSource = 'dark' // dark acrylic even when Windows is in light mode
   home = win({ width: 1200, height: 800, minWidth: 880, minHeight: 560, backgroundColor: '#00000000', backgroundMaterial: 'acrylic' })
   home.loadFile('renderer/home.html', meetingId ? { hash: meetingId } : undefined)
-  home.once('ready-to-show', () => home.show())
+  home.once('ready-to-show', () => { home.show(); if (process.env.DEMO_FULLSCREEN === '1') home.setFullScreen(true) }) // demo recording: nothing else on screen
 }
 
 app.whenReady().then(() => {
@@ -99,13 +99,14 @@ app.whenReady().then(() => {
   createOverlay()
   openHome()
   tray = new Tray(path.join(__dirname, 'assets', 'tray.png'))
-  tray.setToolTip('Meeting Copilot')
+  const zh = settings.show === 'zh' // tray menu in the language set at start
+  tray.setToolTip(zh ? '会议助手' : 'Meeting Copilot')
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open Meeting Copilot', click: () => openHome() },
-    { label: 'Start / stop live captions   Ctrl+Shift+R', click: startStop },
-    { label: 'Show / hide captions   Ctrl+Shift+H', click: toggleOverlay },
-    { label: 'Reset caption position', click: () => { fs.rmSync(path.join(DATA, 'overlay.json'), { force: true }); const v = overlay.isVisible(); overlay.destroy(); createOverlay(); v && overlay.once('ready-to-show', () => overlay.showInactive()) } },
-    { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]))
+    { label: zh ? '打开会议助手' : 'Open Meeting Copilot', click: () => openHome() },
+    { label: (zh ? '开始 / 停止实时字幕' : 'Start / stop live captions') + '   Ctrl+Shift+R', click: startStop },
+    { label: (zh ? '显示 / 隐藏字幕' : 'Show / hide captions') + '   Ctrl+Shift+H', click: toggleOverlay },
+    { label: zh ? '重置字幕位置' : 'Reset caption position', click: () => { fs.rmSync(path.join(DATA, 'overlay.json'), { force: true }); const v = overlay.isVisible(); overlay.destroy(); createOverlay(); v && overlay.once('ready-to-show', () => overlay.showInactive()) } },
+    { type: 'separator' }, { label: zh ? '退出' : 'Quit', click: () => app.quit() }]))
   tray.on('click', () => openHome())
   globalShortcut.register('Control+Shift+H', toggleOverlay)
   globalShortcut.register('Control+Shift+R', startStop)
@@ -115,9 +116,13 @@ app.on('will-quit', () => { globalShortcut.unregisterAll(); tunnel?.kill() })
 // --- window plumbing
 ipcMain.handle('config', () => ({ server: SERVER, token: TOKEN, settings }))
 ipcMain.handle('settings', (_e, patch) => {
+  const lang = settings.show
   if (patch) { settings = { ...settings, ...patch }; fs.writeFileSync(SETTINGS, JSON.stringify(settings)) }
+  // new language: redraw every window in it (the caption bar only when idle, so a live meeting keeps going)
+  if (settings.show !== lang) BrowserWindow.getAllWindows().forEach(w => (w !== overlay || !recording) && w.webContents.reload())
   return settings
 })
+ipcMain.on('lang', e => e.returnValue = settings.show)
 ipcMain.on('opacity', (_e, v) => overlay.setOpacity(Math.min(1, Math.max(0.2, +v))))
 ipcMain.on('win', (e, cmd) => {
   const w = BrowserWindow.fromWebContents(e.sender)

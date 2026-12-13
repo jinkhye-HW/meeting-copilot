@@ -84,7 +84,8 @@ S = lambda n, d: (n, "string", d)
 
 NOTES_SYS = """You write notes from a meeting transcript. Lines start with [m:ss speaker]; speaker ? = not named. Name a person only if
 the transcript or speaker label gives the name; otherwise describe them without a label (e.g. "the team agreed", "one attendee
-will") and leave owner empty. Use they/them, never guess he/she. Write everything in the language the user names. Reply with one
+will") and leave owner empty. Use they/them, never guess he/she. Write every field in the language the user names (Language: ...),
+even when the meeting was held in another language; keep names, products and terms like RMiT or PoC as they are. Reply with one
 JSON object only:
 {"name": "a short name for the meeting, 3 to 6 words, e.g. Liu Yi return trip",
  "gist": "the meeting at a glance: one or two short sentences, at most 30 words, what it was about and where it landed",
@@ -112,8 +113,8 @@ word for word, including layout and bullets. Do not reply to the user or explain
 TRANSLATE_SYS = """Translate the user's question: if it is Chinese, into English; otherwise into Simplified Chinese, the way people
 would say it in a meeting. Output only the translation."""
 
-ASK_SYS = """You answer questions about the user's own meetings and prep documents, using only the numbered notes. Answer in the
-language of the question. The reader must get it at a glance:
+ASK_SYS = """You answer questions about the user's own meetings and prep documents, using only the numbered notes. Write the whole
+answer in the language of the Question line (a Chinese question gets a Chinese answer), even when the notes are in English. The reader must get it at a glance:
 - First line: the direct answer in one short sentence, key fact in **bold**.
 - Then, only if it adds something, up to 4 bullets ("- "), one per meeting or doc, each starting with its name in **bold** exactly as
   the note labels it (e.g. **9 Dec, 09:08**), then a few words.

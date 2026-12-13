@@ -8,7 +8,7 @@ from fastapi.responses import StreamingResponse
 
 import library
 import voices
-from rules import clean_notes, when_of
+from rules import clean_brief, clean_notes, when_of
 
 HERE = pathlib.Path(__file__).parent
 for line in (HERE / ".env").read_text().splitlines():
@@ -75,12 +75,12 @@ def studio(key, inputs, timeout=600):
 def is_zh(text):  # more Han characters than Latin words = Chinese (handles "我们用 openJiuwen 做 demo")
     return sum("一" <= c <= "鿿" for c in text) > len(re.findall(r"[A-Za-z]+", text))
 
-CARDS = {"answer", "heads-up", "missing", "ask", "follow-up"}
+CARDS, COACH = {"answer", "heads-up", "missing", "ask", "follow-up"}, {"ask", "missing"}
 TALKS = {}  # meeting id -> one live conversation fed by both audio streams (mic + call), for the copilot cards
 
 
 def new_talk():  # the agenda comes from the Prep page plan as it is when the meeting starts
-    return {"lines": {}, "cards": [], "t0": time.time(), "last": 0, "busy": False, "n": 0,
+    return {"lines": {}, "cards": [], "shown": [], "t0": time.time(), "last": 0, "busy": False, "n": 0,
             "agenda": read_plan()["agenda"], "done": [], "now": None, "abusy": False, "alast": 0}
 
 
@@ -124,11 +124,12 @@ class Translator:
             while n != len(t["lines"]):
                 n = len(t["lines"])
                 # shortcut: every prep doc goes in whole; pick the meeting's own docs once Knowledge holds many customers
-                notes = "\n\n".join(f"[{i + 1}] {title}\n{text}" for i, (title, text) in enumerate(library.doc_texts()))
+                docs = library.doc_texts()
+                notes = "\n\n".join(f"[{i + 1}] {title}\n{text}" for i, (title, text) in enumerate(docs))
                 convo = "\n".join(f"[{int(s) // 60}:{int(s) % 60:02d} {who}] {text}" for s, who, text in list(t["lines"].values()))
                 acts, plan = open_actions()[:40], read_plan()
                 promises = "\n".join(f"- {a['text']} (owner: {a['owner'] or 'not set'}, due: {a['due'] or 'not set'}, from the meeting on {a['when']})" for a in acts)
-                quiet = time.time() - t["last"] < 45  # coaching cards at most every 45 s; an answer to a direct question may still show
+                quiet = time.time() - t["last"] < 45  # coaching cards (ask, missing) at most every 45 s; facts (answer, heads-up, follow-up) always show
                 a = await asyncio.to_thread(llm, [
                     {"role": "system", "content": "You sit beside the user in a live meeting and quietly help. Lines marked mic come from the user's "
                      "microphone (the user, or anyone in the same room); lines marked call come from remote people. Work out who is who from what they say. "
@@ -144,7 +145,7 @@ class Translator:
                      "its owner and due date and that it is still open, e.g. \"Still open from 9 Dec: Ray to send the on-prem quote by Friday\".\n"
                      "Stay quiet by default: small talk, greetings, breaks, colleague side-talk (e.g. asking the user to travel, meet someone or do a task), or nothing useful = reply exactly NONE. Never repeat or rephrase a card already shown. "
                      "Ignore notes that are about a different customer or meeting. Refer to people by name or they/them, never he/she. "
-                     + ("A card was shown less than 45 s ago, so only an answer card is allowed now. " if quiet else "")
+                     + ("A coaching card was shown less than 45 s ago, so ask and missing are not allowed now. " if quiet else "")
                      # "why" first: the model checks the rule for its card type before committing to one
                      + f"Otherwise reply with one JSON object only: {{\"why\": \"which rule above this meets and why, one short sentence\", "
                      f"\"type\": \"answer|heads-up|missing|ask|follow-up\", \"about\": \"the line you react to, "
@@ -155,12 +156,17 @@ class Translator:
                      + f"\n\nOpen action items from earlier meetings:\n{promises or 'none'}\n\nPrep notes:\n{notes or 'none'}"}], 300)
                 m = re.search(r"\{.*\}", a or "", re.S)
                 card = json.loads(m[0]) if m else {}
-                if card.get("type") not in CARDS or str(card.get("text", "")).strip().upper() in ("", "NONE") or (quiet and card["type"] != "answer"): continue
-                t["last"] = time.time(); t["cards"].append(f"{card['type']}: {card['text']}")
+                if card.get("type") not in CARDS or str(card.get("text", "")).strip().upper() in ("", "NONE") or (quiet and card["type"] in COACH): continue
+                bi = lambda s: {s[i:i + 2] for i in range(len(s) - 1)}  # character pairs: works for Chinese and English
+                new = bi(str(card["text"]))
+                if any(len(new & bi(c)) > 0.5 * max(1, min(len(new), len(bi(c)))) for c in t["shown"]): continue  # the model rephrases a card it already gave
+                if card["type"] in COACH: t["last"] = time.time()
+                t["shown"].append(str(card["text"]))
+                t["cards"].append(f"{card['type']}: {card['text']}")
                 await self.emit("suggestion", {"kind": card["type"], "q": card.get("about") or "", "a": card["text"],
-                                               "sources": [{"title": docs[i - 1]["title"], "kind": "doc", "t": None}
+                                               "sources": [{"title": docs[i - 1][0], "kind": "doc", "t": None}
                                                            for i in card.get("notes") or [] if isinstance(i, int) and 0 < i <= len(docs)]})
-        except Exception: pass  # cards are best effort
+        except Exception as e: print("copilot card failed:", repr(e), flush=True)  # cards are best effort; logged so a bug never hides again
         finally: t["busy"] = False
 
     async def track_agenda(self):
@@ -171,7 +177,8 @@ class Translator:
         try:
             convo = "\n".join(text for _, _, text in list(t["lines"].values())[-80:])
             a = await asyncio.to_thread(llm, [{"role": "system", "content": "Numbered agenda topics for a meeting, and the conversation so far. "
-                "A topic is done once it has been discussed with some substance, not just named. Reply with one JSON object only: "
+                "A topic is done once any part of it was raised and got a real response: a question answered, a decision, a number or date agreed, "
+                "or an explicit deferral such as \"we will send it after the meeting\". Merely naming it is not enough. Reply with one JSON object only: "
                 '{"done": [numbers of topics discussed], "now": number of the topic being discussed in the last few lines, or null}'},
                 {"role": "user", "content": "Agenda:\n" + "\n".join(f"{i + 1}. {x}" for i, x in enumerate(t["agenda"])) + f"\n\nConversation:\n{convo}"}], 100)
             r, n = json.loads(re.search(r"\{.*\}", a, re.S)[0]), len(t["agenda"])

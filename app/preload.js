@@ -2,7 +2,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron')
 
 const inv = ch => (...a) => ipcRenderer.invoke(ch, ...a), snd = ch => (...a) => ipcRenderer.send(ch, ...a)
 contextBridge.exposeInMainWorld('mc', {
-  config: inv('config'), settings: inv('settings'),
+  config: inv('config'), settings: inv('settings'), lang: ipcRenderer.sendSync('lang'), // UI language, needed before the page draws
   opacity: snd('opacity'), win: snd('win'), openHome: snd('open-home'), startStop: snd('start-stop'), showBar: snd('show-bar'),
   recState: snd('rec-state'), mouse: snd('mouse'), drag: snd('drag'),
   panel: snd('panel'), panelData: snd('panel-data'), panelLast: inv('panel-last'), panelOpen: inv('panel-open'), panelResize: snd('panel-resize'),

@@ -35,8 +35,8 @@
   /* ask */
   #thread { flex: 1; overflow-y: auto; padding: 28px 0 12px }
   #ask { position: relative } /* Knowledge lives inside Ask: a button top-right, a back button on the Knowledge page */
-  #kbOpen { position: absolute; top: 14px; right: 18px; z-index: 1; display: flex; align-items: center; gap: 7px }
-  #kbOpen svg, #kbBack svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+  .tops { position: absolute; top: 14px; right: 18px; z-index: 1; display: flex; gap: 8px } .tops .chip { display: flex; align-items: center; gap: 7px }
+  #newChat svg, #kbOpen svg, #kbBack svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
   #kbBack { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 14px -8px; padding: 0 10px 0 6px }
   .col { width: min(760px, calc(100% - 64px)); margin: 0 auto }
   .welcome { text-align: center; padding-top: 12vh }
@@ -181,14 +181,15 @@
 </nav>
 <main>
   <section class="page" id="ask">
-    <button class="chip" id="kbOpen" title="Documents Ask and the copilot can answer from"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>Knowledge</button>
+    <div class="tops"><button class="chip" id="newChat" title="Clear this conversation and start again" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New chat</button>
+    <button class="chip" id="kbOpen" title="Documents Ask and the copilot can answer from"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>Knowledge</button></div>
     <div id="thread"><div class="col welcome" id="welcome">
       <h1>Ask your meetings</h1>
       <p class="lead">Search everything said in your meetings and your prep documents.</p>
       <div class="chips">
-        <button class="chip">Which meeting mentioned the 9 am flight?</button>
-        <button class="chip">What did we promise the customer?</button>
         <button class="chip">Can we deploy on-prem?</button>
+        <button class="chip">How long is the PoC?</button>
+        <button class="chip">What did we promise the customer?</button>
       </div>
     </div></div>
     <div class="composer"><div class="col box">
@@ -217,7 +218,8 @@
   </div></div></section>
   <section class="page" id="settings" hidden><div class="pad"><div class="col">
     <h1>Settings</h1><p class="lead">&nbsp;</p>
-    <div class="group"><span class="label">Show captions in</span>
+    <div class="group"><span class="label">Language</span>
+      <p class="muted" style="margin:0 0 8px">Captions, cards, notes and this window</p>
       <div class="seg2" id="showSeg"><button data-v="en">English</button><button data-v="zh">中文</button></div></div>
     <div class="group"><span class="label">Listen to</span>
       <div class="tog"><div>Microphone<small>The room, and you</small></div><button class="switch" data-k="me"></button></div>
@@ -233,6 +235,7 @@
       <div class="keys"><div><span>Ctrl + Shift + R</span>Start / stop live captions</div><div><span>Ctrl + Shift + H</span>Hide / show the captions</div></div></div>
   </div></div></section>
 </main>
+<script src="i18n.js"></script>
 <script src="home.js"></script>
 </body>
 </html>

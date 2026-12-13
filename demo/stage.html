@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!-- Fake video call for the demo recording: tiles light up as each person speaks, driven by out/live.js (timeline from make_audio.py).
+     Open full screen, call start() at the moment the audio starts (record.py does both). -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Bank Nusantara PoC 范围确认</title>
+<style>
+  * { box-sizing: border-box }
+  html, body { margin: 0; height: 100%; background: #16171b; color: #e9e9ee; font: 15px "Segoe UI", "Microsoft YaHei UI", sans-serif; overflow: hidden }
+  body { display: grid; grid-template-columns: 1fr 320px; grid-template-rows: 56px 1fr 66px 84px; height: 100vh } /* row 3: band for the app's caption pill */
+  header, footer { grid-column: 1 / 3 } footer { grid-row: 4 }
+  aside { grid-row: 2; grid-column: 2; margin: 18px 26px 0 0; padding: 14px; border-radius: 14px; background: #1d1f24; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end } /* list at the bottom: the app's Brief panel floats over the top */
+  aside h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: #a3a4ad } aside .p { display: flex; align-items: center; gap: 10px; padding: 4px }
+  aside small { display: none !important }
+  aside .d { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; color: #101114; flex: none }
+  aside .p span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } aside .p small { display: block; color: #8b8d96; font-size: 12px }
+  aside .m { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #3a3c44 } aside .p.on .m { border-color: #3ccf75; background: #3ccf75 }
+  header { display: flex; align-items: center; gap: 14px; padding: 0 140px 0 26px; /* right: room for the app's 录音中 tag */ border-bottom: 1px solid #23252b }
+  header b { font-weight: 600; font-size: 16px } header .grow { flex: 1 }
+  .pill { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border-radius: 14px; background: #23252b; color: #b9bac2; font-size: 13px; font-variant-numeric: tabular-nums }
+  .rec i { width: 8px; height: 8px; border-radius: 50%; background: #ff5f57 }
+  main { grid-row: 2; grid-column: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 14px; padding: 18px 14px 0 26px; min-height: 0 }
+  .tile { position: relative; border-radius: 14px; background: #202227; border: 2px solid transparent; display: grid; place-items: center; transition: border-color .15s, box-shadow .15s }
+  .tile.on { border-color: #3ccf75; box-shadow: 0 0 0 4px rgba(60, 207, 117, .16) }
+  .tile { overflow: hidden } .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+  .av { width: 118px; height: 118px; border-radius: 50%; display: grid; place-items: center; font-size: 42px; font-weight: 600; color: #101114 }
+  .tile .who { z-index: 1; position: absolute; left: 14px; top: 12px; /* top: the app's cards float over the bottom row */ display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 8px; background: rgba(0, 0, 0, .45) }
+  .tile .who { max-width: calc(100% - 28px); white-space: nowrap; overflow: hidden }
+  .who b { font-weight: 600 } .who small { color: #a3a4ad; font-size: 12.5px }
+  .wave { display: flex; gap: 3px; align-items: center; height: 16px; width: 18px }
+  .wave span { width: 3px; height: 4px; border-radius: 2px; background: #6d6f78 } .on .wave span { background: #3ccf75 }
+  .muted { position: absolute; right: 14px; top: 12px; color: #8b8d96; font-size: 12px }
+  footer { display: flex; align-items: center; justify-content: center; gap: 14px; padding-bottom: 10px }
+  footer button { width: 52px; height: 52px; border-radius: 26px; border: 0; background: #262830; color: #dcdce3; display: grid; place-items: center }
+  footer svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+  footer .leave { width: 76px; background: #e5484d; color: #fff }
+</style>
+</head>
+<body>
+<header><b id="title"></b><span class="pill">🔒 已加密</span><span class="grow"></span><span class="pill" id="n"></span><span class="pill rec"><i></i><span id="clock">00:00</span></span></header>
+<main id="grid"></main>
+<aside><h3 id="ph"></h3><div id="plist"></div></aside>
+<footer>
+  <button><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg></button>
+  <button><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/><path d="M3 3l18 18"/></svg></button>
+  <button><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 14V8M9 11l3-3 3 3M8 21h8"/></svg></button>
+  <button><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"/></svg></button>
+  <button><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></button>
+  <button class="leave"><svg viewBox="0 0 24 24"><path d="M3 15c5-5 13-5 18 0l-2 3-4-1v-3a9 9 0 0 0-6 0v3l-4 1z"/></svg></button>
+</footer>
+<script src="out/live.js"></script>
+<script>
+const COL = ['#9ecbff', '#f2b8a2', '#b4e0c4', '#e3cf96', '#cbb8f0', '#a6d6de']
+// stock clips of real people (Pexels licence, free use): plays while that person talks, holds still while they listen
+// [clip id, loop from s, loop to s]: only the part where they look like they are in a meeting
+const CLIP = { chen: ['8136090', 0, 99], wang: ['5212607', 0, 99], li: ['8136033', 6, 11.5], aisyah: ['8993403', 0, 99], kumar: ['8033228', 0, 99], daniel: ['8616864', 0, 99] }
+const ids = ['chen', 'wang', 'li', 'aisyah', 'kumar', 'daniel'].filter(id => TL.people[id]) // our side on top, the customer below
+document.getElementById('ph').textContent = `参会人（${ids.length}）`
+document.getElementById('plist').innerHTML = ids.map((id, i) => `<div class="p" id="p-${id}"><div class="d" style="background:${COL[i]}">${[...TL.people[id].name][0]}</div><span>${TL.people[id].name}${id === 'chen' ? '（我）' : ''}<small>${TL.people[id].org}</small></span><i class="m"></i></div>`).join('')
+document.getElementById('title').textContent = TL.title
+document.getElementById('n').textContent = `${ids.length} 人`
+document.getElementById('grid').innerHTML = ids.map((id, i) => { const p = TL.people[id]
+  return `<div class="tile" id="t-${id}">${CLIP[id] ? `<video src="stock/${CLIP[id][0]}.mp4#t=${CLIP[id][1]}" muted loop playsinline preload="auto"></video>` : `<div class="av" style="background:${COL[i]}">${[...p.name][0]}</div>`}
+    <div class="who"><div class="wave">${'<span></span>'.repeat(4)}</div><b>${p.name}${id === 'chen' ? '（我）' : ''}</b><small>${p.org}</small></div></div>` }).join('')
+let t0 = null, lead = 0
+// clock counts from the click; speakers follow the audio, which has `lead` seconds of silence first (record.py)
+function start(leadS = 0) { t0 = performance.now(); lead = leadS }
+function frame(now) {
+  const t = t0 == null ? 0 : (now - t0) / 1000
+  document.getElementById('clock').textContent = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`
+  const talking = new Set(TL.lines.filter(l => t - lead >= l.start && t - lead < l.end).map(l => l.who))
+  for (const id of ids) {
+    const el = document.getElementById('t-' + id), on = talking.has(id), v = el.querySelector('video'); el.classList.toggle('on', on); document.getElementById('p-' + id).classList.toggle('on', on)
+    if (v && v.currentTime > CLIP[id][2]) v.currentTime = CLIP[id][1]
+    if (v && on && v.paused) v.play(); else if (v && !on && !v.paused) v.pause()
+    el.querySelectorAll('.wave span').forEach(s => s.style.height = on ? 4 + Math.random() * 12 + 'px' : '4px')
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+if (location.hash === '#play') start() // preview without the recorder
+</script>
+</body>
+</html>

@@ -52,8 +52,8 @@ function onEvent(who, { action, data = {} }) {
 }
 
 function popCard(data) {
-  $('suggK').textContent = CARD[data.kind] || CARD.answer; $('suggQ').textContent = data.q; $('suggA').textContent = data.a
-  $('suggS').textContent = data.sources?.length ? 'From ' + data.sources.map(s => s.kind === 'meeting' && s.t != null ? `${s.title} · ${mmss(s.t)}` : s.title).join(', ') : ''
+  $('suggK').textContent = L(CARD[data.kind] || CARD.answer); $('suggQ').textContent = data.q; $('suggA').textContent = data.a
+  $('suggS').textContent = data.sources?.length ? L('From') + ' ' + data.sources.map(s => s.kind === 'meeting' && s.t != null ? `${s.title} · ${mmss(s.t)}` : s.title).join(', ') : ''
   $('sugg').hidden = false; $('sugg').style.animation = 'none'; $('sugg').offsetHeight; $('sugg').style.animation = '' // replay the entrance
   clearTimeout(suggTimer); suggTimer = setTimeout(() => { if (!overSugg) $('sugg').hidden = true }, 30000)
 }
@@ -85,8 +85,8 @@ async function start() {
       d.getVideoTracks().forEach(t => t.stop()) // only the loopback audio is needed
       if (d.getAudioTracks().length) streams.push(['them', new MediaStream(d.getAudioTracks())])
     }
-  } catch (e) { streams.forEach(([, s]) => s.getTracks().forEach(t => t.stop())); return status(`Could not open audio: ${esc(e.message)}`) }
-  if (!streams.length) return status('Turn on a microphone or computer sound in Settings')
+  } catch (e) { streams.forEach(([, s]) => s.getTracks().forEach(t => t.stop())); return status(`${L('Could not open audio:')} ${esc(e.message)}`) }
+  if (!streams.length) return status(L('Turn on a microphone or computer sound in Settings'))
 
   rec = { t0: Date.now(), streams, chunks: [], live: [] }
   const mix = new AudioContext(), dest = mix.createMediaStreamDestination() // one mixed recording for the speaker split
@@ -98,7 +98,7 @@ async function start() {
   for (const [who, s] of streams) rec.live.push(await liveStream(who, s))
 
   document.body.classList.replace('idle', 'rec')
-  caption(`<span class="u">${show === 'zh' ? '正在聆听…' : 'Listening…'}</span>`)
+  caption(`<span class="u">${L('Listening…')}</span>`)
   const tick = () => $('timer').textContent = mmss((Date.now() - rec.t0) / 1000)
   tick(); rec.timer = setInterval(tick, 500)
   window.mc.recState({ t0: rec.t0 })
@@ -115,10 +115,10 @@ async function stop() {
   window.mc.recState(null)
   const audio = await new Blob(r.chunks, { type: 'audio/webm' }).arrayBuffer()
   const id = await window.mc.saveMeeting({ audio, captions })
-  status('<span class="spinner"></span>Saved · working out who said what…')
+  status('<span class="spinner"></span>' + L('Saved · working out who said what…'))
   const meta = await window.mc.diarize(id)
-  if (meta.status === 'ready') status('Transcript ready', ['Open', () => { window.mc.openHome(id); window.mc.win('min') }])
-  else status('Speaker split failed · recording saved', ['Open', () => { window.mc.openHome(id); window.mc.win('min') }])
+  if (meta.status === 'ready') status(L('Transcript ready'), [L('Open'), () => { window.mc.openHome(id); window.mc.win('min') }])
+  else status(L('Speaker split failed · recording saved'), [L('Open'), () => { window.mc.openHome(id); window.mc.win('min') }])
   setTimeout(() => { if (!rec && !over) window.mc.win('min') }, 12000) // the pill's job is done; the meeting is in the app
 }
 

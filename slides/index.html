@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>会议助手 Meeting Copilot</title>
+<style>
+  :root { --red: #c7000b; --ink: #16181d; --txt: #3c414b; --dim: #7a808c; --line: #e3e6ec; --pane: #f4f5f8;
+          --pre: #c2410c; --live: #047857; --post: #4338ca; --llm: #7c3aed; --code: #0e7490; --kb: #b45309 }
+  * { box-sizing: border-box }
+  html, body { margin: 0; height: 100%; background: #d9dce2; overflow: hidden }
+  body { font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif; color: var(--ink) }
+  /* each slide is a 1920x1080 page scaled to the window */
+  .deck { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0 }
+  section { position: absolute; inset: 0; background: #fff; display: none; overflow: hidden }
+  section.on { display: block }
+  .hd { position: absolute; left: 80px; right: 80px; top: 54px }
+  .hd h2 { margin: 0; font-size: 40px; font-weight: 700; padding-left: 22px; border-left: 8px solid var(--red); line-height: 1.25; padding-right: 120px }
+  .hd p { margin: 12px 0 0 30px; font-size: 22px; color: var(--txt); line-height: 1.5 }
+  .hd .st { position: absolute; right: 0; top: 4px }
+  .body { position: absolute; left: 80px; right: 80px; top: 200px; bottom: 92px }
+  .ft { position: absolute; left: 80px; right: 80px; bottom: 30px; display: flex; justify-content: space-between; font-size: 16px; color: var(--dim);
+        border-top: 1px solid var(--line); padding-top: 12px }
+  /* screenshots */
+  .shot { display: block; width: 100%; border-radius: 10px; border: 1px solid #cfd4dc; box-shadow: 0 14px 34px rgba(20, 30, 50, .18) }
+  .crop { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid #cfd4dc; box-shadow: 0 14px 34px rgba(20, 30, 50, .18); background: #1b1c1f }
+  .crop img { display: block; width: 100%; height: 100%; object-fit: cover }
+  .cap { display: flex; gap: 12px; margin-top: 16px; font-size: 21px; line-height: 1.55; color: var(--txt) }
+  .cap b { display: block; color: var(--ink); font-size: 24px; margin-bottom: 2px }
+  .no { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 18px; margin-top: 1px }
+  .mk { position: absolute; width: 46px; height: 46px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center;
+        font-weight: 700; font-size: 22px; border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.35); transform: translate(-50%, -50%) }
+  .ring { position: absolute; border: 3px solid var(--red); border-radius: 14px; box-shadow: 0 0 0 4px rgba(199,0,11,.18) }
+  .tag { display: inline-block; padding: 4px 14px; border-radius: 6px; font-size: 18px; font-weight: 700; color: #fff; background: var(--c, var(--red)) }
+  .chip { display: inline-block; padding: 3px 10px; border-radius: 5px; font-size: 16px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff);
+          border: 1px solid color-mix(in srgb, var(--c) 35%, #fff); white-space: nowrap }
+  .box { background: var(--pane); border-radius: 12px; padding: 22px 26px; font-size: 21px; line-height: 1.6; color: var(--txt) }
+  .box b { color: var(--ink) }
+  .arrow { color: #a3a9b5; font-size: 40px; line-height: 1 }
+  ul.d { margin: 0; padding-left: 24px; font-size: 21px; line-height: 1.7; color: var(--txt) }
+  ul.d li::marker { color: var(--red) }
+  table.t { width: 100%; border-collapse: collapse; font-size: 20px; color: var(--txt) }
+  table.t th { text-align: left; font-size: 19px; color: #fff; background: #2b2f38; padding: 11px 14px; font-weight: 600 }
+  table.t td { padding: 15px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; line-height: 1.45 }
+  table.t td:first-child { color: var(--ink); font-weight: 700; white-space: nowrap }
+  table.t tr:nth-child(even) td { background: #fafbfc }
+  .sp { color: #a3a9b5; margin: 0 4px }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- 1 cover -->
+<section>
+  <div style="position:absolute; left:0; top:0; bottom:0; width:14px; background:var(--red)"></div>
+  <div style="position:absolute; right:0; top:0; bottom:0; width:1060px; background:linear-gradient(160deg, #f4f5f8, #e6e9ef)"></div>
+  <div style="position:absolute; left:110px; top:150px; width:720px">
+    <div style="font-size:22px; color:var(--red); font-weight:700; letter-spacing:1px">亚太企业AI智能体大赛 · 内部效率提升赛道</div>
+    <div style="font-size:104px; font-weight:800; margin-top:34px; letter-spacing:4px">会议助手</div>
+    <div style="font-size:40px; color:var(--dim); margin-top:4px">Meeting Copilot</div>
+    <div style="font-size:30px; line-height:1.6; margin-top:46px; color:var(--txt)">基于 openJiuwen AgentStudio 的客户会议智能体：<br><b style="color:var(--ink)">会前准备、会中提醒、会后跟进</b>，一个助手贯穿始终。</div>
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; margin-top:64px">
+      <div class="box" style="padding:20px"><div style="font-size:38px; font-weight:800; color:var(--red)">5 + 1</div><div style="font-size:18px">AgentStudio 工作流 + 智能体</div></div>
+      <div class="box" style="padding:20px"><div style="font-size:38px; font-weight:800; color:var(--red)">~1.7 s</div><div style="font-size:18px">英文发言 → 中文字幕（单句）</div></div>
+      <div class="box" style="padding:20px"><div style="font-size:38px; font-weight:800; color:var(--red)">有出处</div><div style="font-size:18px">回答和提示卡都标明来源</div></div>
+    </div>
+  </div>
+  <div style="position:absolute; right:70px; top:190px; width:960px">
+    <img class="shot" src="img/live-answer.jpg" style="box-shadow:0 30px 70px rgba(20,30,50,.3)">
+    <div style="font-size:17px; color:var(--dim); margin-top:18px">演示画面：客户问数据是否出境，助手在字幕条上方弹出带出处的建议回答；右侧议程按讨论进度自动勾选。</div>
+  </div>
+</section>
+
+<!-- 2 problem -->
+<section>
+  <div class="hd"><h2>客户会议的三个断点：准备靠翻文件，应答靠记忆，跟进靠手记</h2>
+    <p>示例场景：华为马来西亚团队与客户 Bank Nusantara 召开 PoC 范围确认会，6 人参会，中英混合，客户方有 CISO、业务和采购。</p></div>
+  <div class="body" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:32px">
+    <div style="display:flex; flex-direction:column; border:1px solid var(--line); border-radius:14px; overflow:hidden">
+      <div style="background:var(--pre); color:#fff; padding:16px 26px; font-size:24px; font-weight:700">会前</div>
+      <div style="padding:24px 26px; flex:1">
+        <div style="font-size:30px; font-weight:700">资料分散，承诺记不清</div>
+        <ul class="d" style="margin-top:16px"><li>方案、报价规则、PoC 计划、客户档案分在不同文件和人手里</li><li>上次会议答应客户的事，靠个人记忆，容易漏</li><li>每次开会前都要重新翻一遍</li></ul>
+        <div class="crop" style="height:230px; margin-top:22px"><img src="img/todo.jpg" style="object-position:center bottom"></div>
+      </div>
+      <div class="box" style="margin:0 18px 18px; border-left:5px solid var(--pre)"><b>助手：</b>资料进知识库；按议程一键生成简报，自动列出上次未完成的承诺。</div>
+    </div>
+    <div style="display:flex; flex-direction:column; border:1px solid var(--line); border-radius:14px; overflow:hidden">
+      <div style="background:var(--live); color:#fff; padding:16px 26px; font-size:24px; font-weight:700">会中</div>
+      <div style="padding:24px 26px; flex:1">
+        <div style="font-size:30px; font-weight:700">跨语言、被追问、易说错</div>
+        <ul class="d" style="margin-top:16px"><li>客户用英文快速发言，术语多，跟不上</li><li>被问到部署、峰值、合规时，答案在文档里，但当场找不到</li><li>采购追问价格折扣，可能当场答应了不该答应的</li></ul>
+        <div class="crop" style="height:230px; margin-top:22px"><img src="img/card-price.jpg" style="object-position:center"></div>
+      </div>
+      <div class="box" style="margin:0 18px 18px; border-left:5px solid var(--live)"><b>助手：</b>实时中文字幕；从知识库给出带出处的建议回答；价格类问题按报价规则提醒。</div>
+    </div>
+    <div style="display:flex; flex-direction:column; border:1px solid var(--line); border-radius:14px; overflow:hidden">
+      <div style="background:var(--post); color:#fff; padding:16px 26px; font-size:24px; font-weight:700">会后</div>
+      <div style="padding:24px 26px; flex:1">
+        <div style="font-size:30px; font-weight:700">纪要和跟进靠手工</div>
+        <ul class="d" style="margin-top:16px"><li>听录音、分辨谁说了什么，耗时</li><li>行动项没有明确的负责人和截止时间</li><li>纪要邮件要中英文各写一遍；几周后很难查到"当时谁说的"</li></ul>
+        <div class="crop" style="height:230px; margin-top:22px"><img src="img/transcript.jpg" style="object-position:left top"></div>
+      </div>
+      <div class="box" style="margin:0 18px 18px; border-left:5px solid var(--post)"><b>助手：</b>自动区分并认出说话人；生成纪要、行动项和邮件；跨会议提问，引用回到原话。</div>
+    </div>
+  </div>
+  <div class="ft"><span>会议助手 Meeting Copilot</span><span>2</span></div>
+</section>
+
+<!-- 3 overview -->
+<section>
+  <div class="hd"><h2>方案总览：一个知识库，串起会前、会中、会后，承诺形成闭环</h2>
+    <p>会前资料和每场会议的转写都进入同一个知识库；会后没完成的行动项，自动进入下一次会议的简报和会中提醒。</p></div>
+  <div class="body">
+    <div style="display:grid; grid-template-columns:1fr 50px 1fr 50px 1fr; align-items:start">
+      <div>
+        <div class="tag" style="--c:var(--pre)">会前 · 准备</div>
+        <div class="crop" style="height:380px; margin-top:14px"><img src="img/prep.jpg" style="object-position:top"></div>
+        <ul class="d" style="margin-top:16px"><li>资料上传即入库</li><li>按议程生成简报</li><li>列出上次未完成的承诺</li></ul>
+      </div>
+      <div class="arrow" style="margin-top:230px; text-align:center">›</div>
+      <div>
+        <div class="tag" style="--c:var(--live)">会中 · 提醒</div>
+        <div class="crop" style="height:380px; margin-top:14px"><img src="img/live-answer.jpg"></div>
+        <ul class="d" style="margin-top:16px"><li>英文发言实时出中文字幕</li><li>提示卡：建议回答、注意、之前的待办…</li><li>议程按讨论进度自动勾选</li></ul>
+      </div>
+      <div class="arrow" style="margin-top:230px; text-align:center">›</div>
+      <div>
+        <div class="tag" style="--c:var(--post)">会后 · 跟进</div>
+        <div class="crop" style="height:380px; margin-top:14px"><img src="img/notes.jpg" style="object-position:left top"></div>
+        <ul class="d" style="margin-top:16px"><li>区分说话人，声纹认人</li><li>纪要、行动项、邮件，一句话改写</li><li>跨会议问答，点引用回到原话</li></ul>
+      </div>
+    </div>
+    <div style="position:absolute; left:0; right:0; bottom:0; height:96px; border-radius:14px; background:#2b2f38; color:#fff; display:flex; align-items:center; padding:0 30px; gap:26px">
+      <div style="font-size:24px; font-weight:700; white-space:nowrap">知识库</div>
+      <div style="font-size:19px; color:#c9ced8">方案文档 · 报价规则 · PoC 计划 · 客户档案 · 历次会议转写与纪要</div>
+      <div style="margin-left:auto; font-size:18px; color:#fff; background:var(--red); padding:8px 16px; border-radius:8px; white-space:nowrap">↺ 会后未完成的行动项 → 下次会前简报 + 会中"之前的待办"卡</div>
+    </div>
+  </div>
+  <div class="ft"><span>会议助手 Meeting Copilot</span><span>3</span></div>
+</section>
+
+<!-- 4 before -->
+<section>
+  <div class="hd"><h2>会前：三步准备好一场会，上次答应客户的事不会漏</h2>
+    <p>知识库同时服务会前简报、会中提示卡和会后问答；资料只需上传一次。</p><span class="st tag" style="--c:var(--pre)">会前</span></div>
+  <div class="body" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:40px">
+    <div>
+      <div class="crop" style="height:500px"><img src="img/kb.jpg" style="object-position:left top"></div>
+      <div class="cap"><span class="no">1</span><div><b>资料进知识库</b>方案、报价规则、PoC 计划、客户档案（PPT / PDF / Word / Markdown）上传后自动切分入库；每场会议结束后，转写也自动入库。</div></div>
+    </div>
+    <div>
+      <div class="crop" style="height:500px"><img src="img/prep.jpg" style="object-position:top"></div>
+      <div class="cap"><span class="no">2</span><div><b>写下议程，生成简报</b>输入会议标题和议程，助手逐个议题检索资料，写出要点和注意事项，例如"部署方式：全本地部署，数据不出马来西亚"。</div></div>
+    </div>
+    <div>
+      <div class="crop" style="height:500px"><img src="img/todo.jpg" style="object-position:bottom"></div>
+      <div class="cap"><span class="no">3</span><div><b>列出之前未完成的事</b>从历次会议纪要的行动项里，列出还没完成的承诺，带负责人和截止时间，例如"发送 RMiT 合规映射 · 陈磊 · 本周五"。</div></div>
+    </div>
+  </div>
+  <div class="ft"><span>会议助手 Meeting Copilot</span><span>4</span></div>
+</section>
+
+<!-- 5 live overview -->
+<section>
+  <div class="hd"><h2>会中：在任何会议软件之上，字幕、提示卡、议程三件事</h2>
+    <p>助手是叠在会议画面上的悬浮窗，Teams、WeLink、Zoom 或会议室都能用；下图背景是模拟的视频会议。</p><span class="st tag" style="--c:var(--live)">会中</span></div>
+  <div class="body" style="display:grid; grid-template-columns:1170px 1fr; gap:44px">
+    <div style="position:relative; align-self:start">
+      <img class="shot" src="img/live-answer.jpg">
+      <div class="ring" style="left:30.5%; top:82.6%; width:39.5%; height:8%"></div>
+      <div class="ring" style="left:31%; top:65.2%; width:37.6%; height:17%"></div>
+      <div class="ring" style="left:79.4%; top:8.4%; width:19.6%; height:45%"></div>
+      <div class="mk" style="left:30.5%; top:86.6%">1</div>
+      <div class="mk" style="left:31%; top:65.2%">2</div>
+      <div class="mk" style="left:79.4%; top:8.4%">3</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:24px">
+      <div class="cap" style="margin:0"><span class="no">1</span><div><b>字幕条</b>英文发言实时翻成中文，只显示一行、边说边出；单句翻译约 1.7 秒。中文发言则显示英文，按使用者的语言设置。</div></div>
+      <div class="cap" style="margin:0"><span class="no">2</span><div><b>提示卡</b>每说完一句，助手重读整场对话和全部会前资料；需要时出一张卡，并注明来自哪份文件。没把握就不出。</div></div>
+      <div class="cap" style="margin:0"><span class="no">3</span><div><b>简报与议程</b>会前生成的简报贴在一侧；议程随讨论自动勾选，示例会议结束时为 3/4，剩下的"验收签字人"由提示卡提醒补问。</div></div>
+      <div class="box" style="margin-top:auto"><b>屏幕共享看不到：</b>字幕条和提示卡不会出现在共享画面中；鼠标可以穿透字幕条，不影响操作会议软件。</div>
+    </div>
+  </div>
+  <div class="ft"><span>会议助手 Meeting Copilot</span><span>5</span></div>
+</section>
+
+<!-- 6 cards -->
+<section>
+  <div class="hd"><h2>提示卡：在关键时刻给出可以直接说的话，并标明出处</h2>
+    <p>以下 5 张卡均来自演示会议的实际录制；每张卡上方灰字是触发它的那句话，底部是引用的资料。</p><span class="st tag" style="--c:var(--live)">会中</span></div>
+  <div class="body" style="display:grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:auto auto; align-content:center; gap:64px 36px">
+    <div><span class="chip" style="--c:#2563eb">建议回答</span> <span style="font-size:19px; margin-left:6px">CISO 问数据会不会出到新加坡公有云</span>
+      <img class="shot" src="img/card-answer.jpg" style="margin-top:12px"><div style="font-size:19px; color:var(--txt); margin-top:12px; line-height:1.5">同事还在犹豫，助手已从方案文档找到答案：全本地部署，不连外部云。</div></div>
+    <div><span class="chip" style="--c:var(--post)">之前的待办</span> <span style="font-size:19px; margin-left:6px">话题涉及数据驻留</span>
+      <img class="shot" src="img/card-todo.jpg" style="margin-top:12px"><div style="font-size:19px; color:var(--txt); margin-top:12px; line-height:1.5">客户还没问，助手先提醒：上次承诺的 RMiT 合规映射仍未发出。</div></div>
+    <div><span class="chip" style="--c:#2563eb">建议回答</span> <span style="font-size:19px; margin-left:6px">客户说开斋节业务量翻三倍</span>
+      <img class="shot" src="img/card-peak.jpg" style="margin-top:12px"><div style="font-size:19px; color:var(--txt); margin-top:12px; line-height:1.5">从 PoC 计划找出峰值方案：2 台扩到 4 台，或按优先级排队。</div></div>
+    <div><span class="chip" style="--c:var(--red)">注意</span> <span style="font-size:19px; margin-left:6px">采购当场问年费和三月前折扣</span>
+      <img class="shot" src="img/card-price.jpg" style="margin-top:12px"><div style="font-size:19px; color:var(--txt); margin-top:12px; line-height:1.5">按报价规则：会上不报价、不承诺折扣，并给出可以说的话。</div></div>
+    <div><span class="chip" style="--c:var(--kb)">还没讲到</span> <span style="font-size:19px; margin-left:6px">会议接近结束</span>
+      <img class="shot" src="img/card-missing.jpg" style="margin-top:12px"><div style="font-size:19px; color:var(--txt); margin-top:12px; line-height:1.5">议程里的验收签字人还没确认，提醒在散会前补问。</div></div>
+    <div class="box" style="align-self:stretch">
+      <b style="font-size:22px">什么时候出卡</b>
+      <ul class="d" style="margin-top:10px; font-size:18px">
+        <li><b>事实类</b>（建议回答、注意、之前的待办）：有依据就出</li>
+        <li><b>引导类</b>（还没讲到、可以问）：每 45 秒最多一张，不刷屏</li>
+        <li>没有依据时不出卡；同一件事不重复提醒</li>
+        <li>每张卡都列出引用的文件，可回查</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ft"><span>会议助手 Meeting Copilot</span><span>6</span></div>
+</section>
+
+<!-- 7 transcript -->
+<section>
+  <div class="hd"><h2>会后：录音自动分出说话人，声纹认出见过的人，名字只填一次</h2>
+    <p>多人共用一个会议室账号也能分开；点任意一句，回放那一刻的录音。</p><span class="st tag" style="--c:var(--post)">会后</span></div>
+  <div class="body" style="display:grid; grid-template-columns:1080px 1fr; gap:48px">
+    <div style="position:relative; align-self:start">
+      <img class="shot" src="img/transcript.jpg">
+      <div class="ring" style="left:0.6%; top:1%; width:8%; height:96%"></div>
+      <div class="ring" style="left:85.6%; top:1%; width:13.6%; height:96%"></div>
+      <div class="mk" style="left:4.6%; top:1%">1</div>
+      <div class="mk" style="left:92.4%; top:1%">2</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:22px">
+      <div class="cap" style="margin:0"><span class="no">1</span><div><b>逐句标出说话人和时间</b>会后对整段录音做说话人分离，每句都有人名和时刻，点一下就能回放。</div></div>
+      <div class="cap" style="margin:0"><span class="no">2</span><div><b>声纹认人</b>每位说话人生成一个声纹，和见过的人比对，足够相似就自动填上名字；右侧显示每人发言占比。</div></div>
+      <div class="cap" style="margin:0"><span class="no">3</span><div><b>没认出的，填一次</b>在右侧输入名字，全场所有句子一起更新；声纹被记住，下次会议自动认出。</div></div>
+      <div class="box" style="margin-top:auto; font-size:18px"><b>测试数据：</b>同一人两场会议的声纹相似度 0.93，不同人 0.32–0.43，匹配阈值 0.6（目前基于一组测试样本）。<br><b>原文保留：</b>语音转写原文不被改动，整理和手工修改另存。</div>
+    </div>
+  </div>
+  <div class="ft"><span>会议助手 Meeting Copilot</span><span>7</span></div>
+</section>
+
+<!-- 8 notes & email -->
+<section>
+  <div class="hd"><h2>会后：纪要、行动项、邮件自动生成；一句话改成英文发给客户</h2>
+    <p>行动项带负责人和截止时间，并进入下一次会议的简报；邮件只生成草稿，由人确认后发送。</p><span class="st tag" style="--c:var(--post)">会后</span></div>
+  <div class="body" style="display:grid; grid-template-columns:820px 1fr; gap:48px">
+    <div>
+      <img class="shot" src="img/notes.jpg">
+      <div class="cap"><span class="no">1</span><div><b>纪要</b>摘要、决定、行动项三部分；每条行动项写明谁、做什么、何时完成，并标注在录音中的时刻。</div></div>
+      <div class="box" style="margin-top:26px"><b>示例输出的行动项：</b><br>· 发送 RMiT 合规映射 — 陈磊 — 本周五<br>· 发送正式商务报价（含年度许可费和 3 月前签约折扣）— 陈磊 — 下周</div>
+    </div>
+    <div>
+      <div style="display:grid; grid-template-columns:330px 1fr; gap:20px; align-items:center">
+        <div><img class="shot" src="img/email-zh.jpg"><div style="font-size:16px; color:var(--dim); margin-top:8px">自动生成的中文纪要邮件</div></div>
+        <div class="cap" style="margin:0"><span class="no">2</span><div><b>一句话改写</b>在邮件下方输入：<br><span style="display:inline-block; margin-top:8px; padding:6px 14px; border-radius:18px; background:#2b2f38; color:#fff; font-size:18px">改成英文，发给 Kumar 和 Aisyah</span></div></div>
+      </div>
+      <div style="text-align:center; color:#a3a9b5; font-size:32px; line-height:1; margin:8px 0">↓</div>
+      <img class="shot" src="img/email-en.jpg">
+      <div style="font-size:16px; color:var(--dim); margin-top:8px">改写后的英文邮件，改动处高亮</div>
+    </div>
+  </div>
+  <div class="ft"><span>会议助手 Meeting Copilot</span><span>8</span></div>
+</section>
+
+<!-- 9 ask -->
+<section>
+  <div class="hd"><h2>跨会议问答：问"我们答应了客户什么"，答案串起三场会议，点引用回到原话</h2>
+    <p>检索范围是同一个知识库：所有会议转写和会前资料。中文提问、英文资料也能回答。</p><span class="st tag" style="--c:var(--post)">会后</span></div>
+  <div class="body" style="display:grid; grid-template-columns:1120px 1fr; gap:48px">
+    <div>
+      <img class="shot" src="img/ask.jpg">
+      <div style="display:flex; align-items:center; gap:14px; margin:18px 0; font-size:18px; color:var(--dim)"><span style="font-size:30px; color:#a3a9b5">↓</span>点击引用，跳到那场会议，原话高亮</div>
+      <img class="shot" src="img/cited.jpg" style="width:900px">
+    </div>
+    <div style="display:flex; flex-direction:column; gap:22px">
+      <div class="cap" style="margin:0"><span class="no">1</span><div><b>提问</b>"上次会上我们答应了 Kumar 什么？什么时候给？"</div></div>
+      <div class="cap" style="margin:0"><span class="no">2</span><div><b>回答按时间串起来</b>11/25 承诺 12 月 5 日前交 RMiT 合规映射 → 12/4 王工还在补最后几条 → 12/13 Kumar 说仍未收到，陈磊答应本周五发。</div></div>
+      <div class="cap" style="margin:0"><span class="no">3</span><div><b>每句都有出处</b>引用列出会议名和时刻；点开直接回到会议里的原话，可回放录音。</div></div>
+      <div class="box" style="margin-top:auto"><b>价值：</b>交接、复盘、写周报时，不用再翻录音或问同事"当时谁说的"。</div>
+    </div>
+  </div>
+  <div class="ft"><span>会议助手 Meeting Copilot</span><span>9</span></div>
+</section>
+
+<!-- 10 openJiuwen -->
+<section>
+  <div class="hd"><h2>在 openJiuwen AgentStudio 上搭建：大模型负责理解和写作，规则放在代码节点</h2>
+    <p>studio_setup.py 一次建好团队空间、RAGFlow 知识库、5 个工作流和 1 个智能体；Code 节点运行同一份 rules.py，可单独自测。</p></div>
+  <div class="body">
+    <img class="shot" src="img/studio-strip.jpg">
+    <div style="font-size:16px; color:var(--dim); margin-top:8px">AgentStudio 画布：「知识库问答」工作流</div>
+    <table class="t" style="margin-top:22px">
+      <tr><th style="width:200px">工作流</th><th style="width:300px">做什么</th><th>节点链</th><th style="width:150px">调用位置</th></tr>
+      <tr><td>知识库问答</td><td>跨会议提问，回答带引用</td><td><span class="chip" style="--c:var(--llm)">LLM</span> 翻译问题 <span class="sp">→</span><span class="chip" style="--c:var(--code)">Code</span> 组合查询 <span class="sp">→</span><span class="chip" style="--c:var(--kb)">知识库</span> 检索 <span class="sp">→</span><span class="chip" style="--c:var(--code)">Code</span> 编号来源 <span class="sp">→</span><span class="chip" style="--c:var(--llm)">LLM</span> 带引用作答 <span class="sp">→</span><span class="chip" style="--c:var(--code)">Code</span> 打包</td><td>问答页</td></tr>
+      <tr><td>会前简报</td><td>按议程生成简报和待办</td><td><span class="chip" style="--c:var(--code)">Code</span> 组合查询 <span class="sp">→</span><span class="chip" style="--c:var(--kb)">知识库</span> 检索 <span class="sp">→</span><span class="chip" style="--c:var(--code)">Code</span> 编号来源 <span class="sp">→</span><span class="chip" style="--c:var(--llm)">LLM</span> 写简报 <span class="sp">→</span><span class="chip" style="--c:var(--code)">Code</span> 按议程整理</td><td>会前准备</td></tr>
+      <tr><td>会议纪要</td><td>摘要、决定、行动项、邮件</td><td><span class="chip" style="--c:var(--llm)">LLM</span> 写纪要 <span class="sp">→</span><span class="chip" style="--c:var(--code)">Code</span> 校验格式与时间</td><td>会后</td></tr>
+      <tr><td>转写整理</td><td>去口头语、修正识别错字</td><td><span class="chip" style="--c:var(--llm)">LLM</span> 整理 <span class="sp">→</span><span class="chip" style="--c:var(--code)">Code</span> 逐句对齐，原文保留</td><td>会后</td></tr>
+      <tr><td>草稿改写</td><td>按一句话指令改写邮件</td><td><span class="chip" style="--c:var(--llm)">LLM</span> 改写 <span class="sp">→</span><span class="chip" style="--c:var(--code)">Code</span> 校验</td><td>纪要页</td></tr>
+      <tr><td>智能体</td><td>在 Studio 里直接对话使用</td><td><span class="chip" style="--c:var(--kb)">知识库</span> + 会议纪要、会前简报、草稿改写 三个工作流作为工具</td><td>AgentStudio</td></tr>
+    </table>
+  </div>
+  <div class="ft"><span>会议助手 Meeting Copilot</span><span>10</span></div>
+</section>
+
+<!-- 11 architecture -->
+<section>
+  <div class="hd"><h2>系统架构：轻客户端 + 服务器；实时路径直连模型，其余走 AgentStudio 工作流</h2>
+    <p>客户端只负责采音和显示；所有密钥和数据在服务器上，客户端通过 SSH 隧道连接，服务器不开放公网端口。</p></div>
+  <div class="body" style="display:grid; grid-template-columns:330px 70px 420px 70px 1fr; align-items:stretch">
+    <div style="border:2px solid #2b2f38; border-radius:16px; padding:26px; display:flex; flex-direction:column; gap:16px">
+      <div style="font-size:24px; font-weight:700">Windows 客户端</div>
+      <div style="font-size:17px; color:var(--dim)">Electron</div>
+      <div class="box" style="padding:16px 18px; font-size:20px">字幕条（麦克风 + 会议声音）</div>
+      <div class="box" style="padding:16px 18px; font-size:20px">提示卡 · 简报悬浮窗</div>
+      <div class="box" style="padding:16px 18px; font-size:20px">主窗口：问答、会前准备、会议</div>
+      <div style="margin-top:auto; font-size:16px; color:var(--dim)">只保存一个访问令牌，不保存任何模型密钥</div>
+    </div>
+    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--dim); font-size:16px; text-align:center"><span class="arrow">⇄</span>SSH<br>隧道</div>
+    <div style="border:2px solid var(--red); border-radius:16px; padding:26px; display:flex; flex-direction:column; gap:14px">
+      <div style="font-size:24px; font-weight:700">会议服务 <span style="font-size:17px; color:var(--dim); font-weight:400">FastAPI · 华为云服务器</span></div>
+      <div style="border-left:5px solid var(--live); padding:12px 16px; background:var(--pane); border-radius:8px; flex:1"><b style="font-size:24px">会中实时</b><div style="font-size:21px; color:var(--txt); margin-top:6px">字幕流式转写与翻译；每句后判断是否出卡</div></div>
+      <div style="border-left:5px solid var(--post); padding:12px 16px; background:var(--pane); border-radius:8px; flex:1"><b style="font-size:24px">会后处理</b><div style="font-size:21px; color:var(--txt); margin-top:6px">说话人分离、声纹匹配、入知识库</div></div>
+      <div style="border-left:5px solid var(--red); padding:12px 16px; background:var(--pane); border-radius:8px; flex:1"><b style="font-size:24px">智能体能力</b><div style="font-size:21px; color:var(--txt); margin-top:6px">问答、简报、纪要、整理、改写</div></div>
+    </div>
+    <div style="display:flex; flex-direction:column; justify-content:space-around; align-items:center"><span class="arrow">→</span><span class="arrow">→</span><span class="arrow">→</span></div>
+    <div style="display:flex; flex-direction:column; gap:14px">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; flex:1">
+        <div class="box" style="font-size:22px"><b>MOSS 语音</b><br>实时转写；会后说话人分离</div>
+        <div class="box" style="font-size:22px"><b>DeepSeek（ModelArts）</b><br>字幕翻译、提示卡；关闭思考，约 1.7 秒</div>
+      </div>
+      <div class="box" style="flex:1; font-size:22px"><b>ReDimNet2+ 声纹模型</b><br>在服务器本机 CPU 运行；声纹只存在服务器，可在设置中删除</div>
+      <div class="box" style="flex:1.4; font-size:22px; background:#fff; border:2px solid #2563eb"><b style="color:#2563eb; font-size:22px">openJiuwen AgentStudio</b><br>团队空间「Meeting Copilot」：5 个工作流 + 1 个智能体<br><b>RAGFlow 知识库</b>（bge-m3 向量）：会前资料 + 每场会议转写</div>
+    </div>
+  </div>
+  <div class="ft"><span>会议助手 Meeting Copilot</span><span>11</span></div>
+</section>
+
+<!-- 12 reuse -->
+<section>
+  <div class="hd"><h2>可复用：一条脚本部署到任意 openJiuwen 环境，换一批资料就是新场景</h2>
+    <p>工作流、知识库和规则都由脚本创建，不依赖手工配置；完整代码见 GitHub 仓库。</p></div>
+  <div class="body" style="display:grid; grid-template-columns:1fr 1fr 1fr; grid-template-rows:1fr auto; gap:30px 36px">
+    <div style="border:1px solid var(--line); border-radius:14px; padding:28px">
+      <div style="font-size:26px; font-weight:700">部署三步</div>
+      <div class="cap"><span class="no">1</span><div><b>服务器</b>填写 .env（语音、模型、RAGFlow 地址和密钥），运行 run.sh</div></div>
+      <div class="cap"><span class="no">2</span><div><b>AgentStudio</b>运行 studio_setup.py：自动创建团队空间、知识库、5 个工作流和智能体；改了提示词或规则再运行一次即可</div></div>
+      <div class="cap"><span class="no">3</span><div><b>Windows 客户端</b>npm install、npm start；客户端自动建立 SSH 隧道</div></div>
+    </div>
+    <div style="border:1px solid var(--line); border-radius:14px; padding:28px">
+      <div style="font-size:26px; font-weight:700">换资料，就换场景</div>
+      <table class="t" style="margin-top:18px; font-size:17px">
+        <tr><th>场景</th><th>放进知识库的资料</th></tr>
+        <tr><td>客户会议<br><span style="font-weight:400; color:var(--dim); font-size:15px">（本示例）</span></td><td>方案、报价规则、PoC 计划、客户档案</td></tr>
+        <tr><td>交付周会</td><td>项目计划、风险清单、上周纪要</td></tr>
+        <tr><td>伙伴赋能</td><td>伙伴政策、产品手册、常见问题</td></tr>
+        <tr><td>内部评审</td><td>评审标准、往期结论</td></tr>
+      </table>
+      <div style="font-size:17px; color:var(--dim); margin-top:14px">提示卡只依据当前团队空间的知识库，不同团队互不影响。</div>
+    </div>
+    <div style="border:1px solid var(--line); border-radius:14px; padding:28px">
+      <div style="font-size:26px; font-weight:700">可单独复用的部件</div>
+      <ul class="d" style="margin-top:18px">
+        <li><b>5 个工作流</b>可被其他智能体直接调用，如"知识库问答"</li>
+        <li><b>rules.py</b>：格式、时间、引用编号等规则，Code 节点与服务器共用，自带自测</li>
+        <li><b>界面与输出</b>支持中文 / 英文，字幕、卡片、纪要跟随设置</li>
+        <li><b>自测脚本</b>：test_live.py（字幕与翻译）、test_kb.py（上传、问答、提示卡）</li>
+        <li><b>演示素材</b>：demo/ 目录可重录、重剪本演示视频</li>
+      </ul>
+    </div>
+    <div style="grid-column:1/-1; background:#2b2f38; color:#fff; border-radius:14px; padding:22px 30px; display:grid; grid-template-columns:150px repeat(4, 1fr); gap:24px; align-items:center; font-size:19px">
+      <div style="font-size:24px; font-weight:700">代码仓库</div>
+      <div><b style="color:#ff8a8f">app/</b><br><span style="color:#c9ced8">Windows 客户端（Electron）</span></div>
+      <div><b style="color:#ff8a8f">server/</b><br><span style="color:#c9ced8">会议服务、工作流脚本、rules.py、测试</span></div>
+      <div><b style="color:#ff8a8f">demo/</b><br><span style="color:#c9ced8">演示会议、配音、录制与剪辑脚本</span></div>
+      <div><b style="color:#ff8a8f">slides/</b><br><span style="color:#c9ced8">本材料（HTML）</span></div>
+    </div>
+  </div>
+  <div class="ft"><span>会议助手 Meeting Copilot</span><span>12</span></div>
+</section>
+
+<!-- 13 quality & compliance -->
+<section>
+  <div class="hd"><h2>质量与合规：每条输出可回查，敏感内容不外露，人做最后决定</h2>
+    <p>已知限制如实列出，作为下一步的改进方向。</p></div>
+  <div class="body" style="display:grid; grid-template-columns:1fr 1fr 0.8fr; gap:32px">
+    <div style="border-top:6px solid var(--live); background:var(--pane); border-radius:12px; padding:26px 28px">
+      <div style="font-size:26px; font-weight:700">质量</div>
+      <div style="display:grid; grid-template-columns:170px 1fr; gap:34px 18px; margin-top:22px; align-items:baseline">
+        <div style="font-size:48px; font-weight:800; color:var(--live)">~1.7 s</div><div style="font-size:21px">单句字幕翻译；流式显示，边说边出</div>
+        <div style="font-size:48px; font-weight:800; color:var(--live)">0.93</div><div style="font-size:21px">同一人声纹相似度；不同人 0.32–0.43，阈值 0.6</div>
+        <div style="font-size:48px; font-weight:800; color:var(--live)">45 s</div><div style="font-size:21px">引导类提示卡最短间隔，避免刷屏</div>
+        <div style="font-size:48px; font-weight:800; color:var(--live)">引用</div><div style="font-size:21px">问答、简报、提示卡都标明来源文件或会议时刻</div>
+      </div>
+      <div style="font-size:17px; color:var(--dim); margin-top:22px">规则在代码中执行（rules.py），附自测和回归测试脚本。</div>
+    </div>
+    <div style="border-top:6px solid var(--red); background:var(--pane); border-radius:12px; padding:26px 28px">
+      <div style="font-size:26px; font-weight:700">合规与安全</div>
+      <ul class="d" style="margin-top:18px; font-size:21px; line-height:1.85">
+        <li><b>屏幕共享不可见</b>：字幕条和提示卡不进入共享画面</li>
+        <li><b>密钥不下发</b>：模型和语音密钥只在服务器；客户端经 SSH 隧道访问，服务器不开放公网端口</li>
+        <li><b>报价合规</b>：报价规则进知识库，采购问价时提醒"会上不报价"</li>
+        <li><b>人来发送</b>：邮件只生成草稿，从不自动发出</li>
+        <li><b>原文可追溯</b>：转写原文不被覆盖，修改另存</li>
+        <li><b>声纹可删除</b>：声纹属生物特征，只存服务器，可在设置中删除</li>
+      </ul>
+    </div>
+    <div style="border:1px solid var(--line); border-top:6px solid #9aa1ad; border-radius:12px; padding:26px 28px">
+      <div style="font-size:26px; font-weight:700">已知限制</div>
+      <ul class="d" style="margin-top:18px; font-size:21px; line-height:1.85">
+        <li>实时字幕不区分说话人，会后才分出</li>
+        <li>单次说话人分离最长 60 分钟，更长需分段</li>
+        <li>语音经 MOSS 云端处理</li>
+        <li>使用外放时麦克风会收到对方声音，字幕可能重复，建议戴耳机</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ft"><span>会议助手 Meeting Copilot</span><span>13</span></div>
+</section>
+
+<!-- 14 close -->
+<section>
+  <div style="position:absolute; left:0; top:0; bottom:0; width:14px; background:var(--red)"></div>
+  <div style="position:absolute; left:110px; top:130px; right:110px">
+    <div style="font-size:24px; color:var(--red); font-weight:700">让亚太企业人人懂智能体，用智能体，卖智能体</div>
+    <div style="font-size:60px; font-weight:800; margin-top:24px">每一场客户会议：有备而来、有据可答、有始有终</div>
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:28px; margin-top:60px">
+      <div style="border-top:6px solid var(--pre); background:var(--pane); border-radius:12px; padding:24px 28px"><div style="font-size:26px; font-weight:700">会前 · 有备而来</div><div style="font-size:19px; color:var(--txt); margin-top:10px; line-height:1.6">资料入库，简报一键生成；上次答应的事自动列出</div><div class="crop" style="height:200px; margin-top:18px"><img src="img/todo.jpg" style="object-position:center bottom"></div></div>
+      <div style="border-top:6px solid var(--live); background:var(--pane); border-radius:12px; padding:24px 28px"><div style="font-size:26px; font-weight:700">会中 · 有据可答</div><div style="font-size:19px; color:var(--txt); margin-top:10px; line-height:1.6">中文字幕；带出处的提示卡；报价合规提醒</div><div class="crop" style="height:200px; margin-top:18px"><img src="img/card-answer.jpg" style="object-position:center"></div></div>
+      <div style="border-top:6px solid var(--post); background:var(--pane); border-radius:12px; padding:24px 28px"><div style="font-size:26px; font-weight:700">会后 · 有始有终</div><div style="font-size:19px; color:var(--txt); margin-top:10px; line-height:1.6">认人转写、纪要邮件、跨会议问答，承诺闭环</div><div class="crop" style="height:200px; margin-top:18px"><img src="img/ask.jpg" style="object-position:left top"></div></div>
+    </div>
+    <table class="t" style="margin-top:56px; width:auto; font-size:20px">
+      <tr><td style="padding-right:40px">代码</td><td><a href="https://github.com/jinkhye-HW/meeting-copilot" style="color:var(--red)">github.com/jinkhye-HW/meeting-copilot</a></td></tr>
+      <tr><td>演示视频</td><td>meeting-copilot-demo-v2.mp4（约 4 分钟，中文）</td></tr>
+      <tr><td>说明</td><td>演示中的客户、人物和资料均为虚构；会议音频为合成语音，人像为图库素材</td></tr>
+    </table>
+  </div>
+</section>
+
+</div>
+<script>
+  const slides = [...document.querySelectorAll('section')], deck = document.getElementById('deck')
+  let i = Math.max(0, Math.min(slides.length - 1, (+location.hash.slice(1) || 1) - 1))
+  const show = () => { slides.forEach((s, j) => s.classList.toggle('on', j === i)); history.replaceState(null, '', '#' + (i + 1)) }
+  const fit = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); deck.style.transform = `scale(${k}) translate(-50%, -50%)` }
+  addEventListener('keydown', e => { if (['ArrowRight', 'PageDown', ' '].includes(e.key)) i = Math.min(i + 1, slides.length - 1); else if (['ArrowLeft', 'PageUp'].includes(e.key)) i = Math.max(i - 1, 0); else return; show() })
+  addEventListener('click', e => { if (e.target.closest('a')) return; i = e.clientX > innerWidth / 3 ? Math.min(i + 1, slides.length - 1) : Math.max(i - 1, 0); show() })
+  addEventListener('resize', fit); fit(); show()
+</script>
+</body>
+</html>
