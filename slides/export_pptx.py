@@ -115,7 +115,7 @@ function visit(el) {
   for (const c of el.children) visit(c)
 }
 visit(sec)
-return { dark: sec.classList.contains('dark'), items: out }
+return { dark: sec.classList.contains('dark'), bgc: col(getComputedStyle(sec).backgroundColor), items: out }
 }"""
 
 

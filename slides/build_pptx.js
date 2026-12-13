@@ -10,7 +10,7 @@ const lineOf = l => l && l.c ? { color: l.c.hex, width: Math.max(PT(l.w), 0.5), 
 
 for (const sd of deck.slides) {
   const s = pres.addSlide()
-  s.background = sd.bg ? { path: sd.bg } : { color: 'FFFFFF' }
+  s.background = sd.bg ? { path: sd.bg } : { color: sd.bgc ? sd.bgc.hex : 'FFFFFF' }
   for (const it of sd.items) {
     if (it.k === 'rect') {
       const o = { x: I(it.x), y: I(it.y), w: I(it.w), h: I(it.h), fill: it.fill ? { color: it.fill.hex, transparency: tr(it.fill.a) } : { type: 'none' }, line: lineOf(it.line) }
