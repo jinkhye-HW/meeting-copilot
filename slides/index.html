@@ -332,7 +332,7 @@
 
 <!-- 12 reuse -->
 <section>
-  <div class="hd"><h2>可复用：一条脚本部署到任意 openJiuwen 环境，换一批资料就是新场景</h2>
+  <div class="hd"><h2>可复用：一条脚本在 openJiuwen 上建好全部资源，工作流和规则可单独复用</h2>
     <p>工作流、知识库和规则都由脚本创建，不依赖手工配置；完整代码见 GitHub 仓库。</p></div>
   <div class="body" style="display:grid; grid-template-columns:1fr 1fr 1fr; grid-template-rows:1fr auto; gap:30px 36px">
     <div style="border:1px solid var(--line); border-radius:14px; padding:28px">
@@ -342,14 +342,9 @@
       <div class="cap"><span class="no">3</span><div><b>Windows 客户端</b>npm install、npm start；客户端自动建立 SSH 隧道</div></div>
     </div>
     <div style="border:1px solid var(--line); border-radius:14px; padding:28px">
-      <div style="font-size:26px; font-weight:700">换资料，就换场景</div>
-      <table class="t" style="margin-top:18px; font-size:17px">
-        <tr><th>场景</th><th>放进知识库的资料</th></tr>
-        <tr><td>客户会议<br><span style="font-weight:400; color:var(--dim); font-size:15px">（本示例）</span></td><td>方案、报价规则、PoC 计划、客户档案</td></tr>
-        <tr><td>交付周会</td><td>项目计划、风险清单、上周纪要</td></tr>
-        <tr><td>伙伴赋能</td><td>伙伴政策、产品手册、常见问题</td></tr>
-        <tr><td>内部评审</td><td>评审标准、往期结论</td></tr>
-      </table>
+      <div style="font-size:26px; font-weight:700">studio_setup.py 一次完成</div>
+      <div style="font-size:18px; color:var(--dim); margin-top:6px">可重复运行：改了提示词或规则，再跑一次即可</div>
+      <div style="display:flex; flex-direction:column; gap:14px; margin-top:20px; font-size:20px; line-height:1.5"><div style="display:flex"><span style="color:var(--live); font-weight:800; margin-right:10px">✓</span><span>先运行 rules.py 自测，规则有错直接停止</span></div><div style="display:flex"><span style="color:var(--live); font-weight:800; margin-right:10px">✓</span><span>团队空间「Meeting Copilot」：没有就建，有就复用</span></div><div style="display:flex"><span style="color:var(--live); font-weight:800; margin-right:10px">✓</span><span>RAGFlow 连接与知识库：按会议转写切分（约 256 token 一段）</span></div><div style="display:flex"><span style="color:var(--live); font-weight:800; margin-right:10px">✓</span><span>5 个工作流：按名称新建或更新，并发布新版本</span></div><div style="display:flex"><span style="color:var(--live); font-weight:800; margin-right:10px">✓</span><span>智能体：挂上知识库，以 3 个工作流作为工具</span></div><div style="display:flex"><span style="color:var(--live); font-weight:800; margin-right:10px">✓</span><span>各项 ID 写入 data/studio.json，会议服务直接读取</span></div></div>
     </div>
     <div style="border:1px solid var(--line); border-radius:14px; padding:28px">
       <div style="font-size:26px; font-weight:700">可单独复用的部件</div>
@@ -414,15 +409,10 @@
 <!-- 14 close -->
 <section>
   <div style="position:absolute; left:0; top:0; bottom:0; width:14px; background:var(--red)"></div>
-  <div style="position:absolute; left:110px; top:130px; right:110px">
+  <div style="position:absolute; left:110px; top:260px; right:110px">
     <div style="font-size:24px; color:var(--red); font-weight:700">让亚太企业人人懂智能体，用智能体，卖智能体</div>
     <div style="font-size:60px; font-weight:800; margin-top:24px">每一场客户会议：有备而来、有据可答、有始有终</div>
-    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:28px; margin-top:60px">
-      <div style="border-top:6px solid var(--pre); background:var(--pane); border-radius:12px; padding:24px 28px"><div style="font-size:26px; font-weight:700">会前 · 有备而来</div><div style="font-size:19px; color:var(--txt); margin-top:10px; line-height:1.6">资料入库，简报一键生成；上次答应的事自动列出</div><div class="crop" style="height:200px; margin-top:18px"><img src="img/todo.jpg" style="object-position:center bottom"></div></div>
-      <div style="border-top:6px solid var(--live); background:var(--pane); border-radius:12px; padding:24px 28px"><div style="font-size:26px; font-weight:700">会中 · 有据可答</div><div style="font-size:19px; color:var(--txt); margin-top:10px; line-height:1.6">中文字幕；带出处的提示卡；报价合规提醒</div><img class="shot" src="img/card-answer.jpg" style="margin-top:18px"></div>
-      <div style="border-top:6px solid var(--post); background:var(--pane); border-radius:12px; padding:24px 28px"><div style="font-size:26px; font-weight:700">会后 · 有始有终</div><div style="font-size:19px; color:var(--txt); margin-top:10px; line-height:1.6">认人转写、纪要邮件、跨会议问答，承诺闭环</div><div class="crop" style="height:200px; margin-top:18px"><img src="img/ask.jpg" style="object-position:left top"></div></div>
-    </div>
-    <table class="t" style="margin-top:56px; width:auto; font-size:20px">
+    <table class="t" style="margin-top:90px; width:auto; font-size:24px">
       <tr><td style="padding-right:40px">代码</td><td><a href="https://github.com/jinkhye-HW/meeting-copilot" style="color:var(--red)">github.com/jinkhye-HW/meeting-copilot</a></td></tr>
       <tr><td>演示视频</td><td><a href="https://github.com/jinkhye-HW/meeting-copilot/releases/tag/v1.0" style="color:var(--red)">github.com/jinkhye-HW/meeting-copilot/releases/tag/v1.0</a>（约 4 分钟，中文）</td></tr>
       <tr><td>说明</td><td>演示中的客户、人物和资料均为虚构；会议音频为合成语音，人像为图库素材</td></tr>
